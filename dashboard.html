@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minerva | Painel de Monitoramento</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">M</div>
+      <div>
+        <strong>MINERVA</strong>
+        <div style="font-size: 0.78rem; color: #cbd5e1;">Monitoramento Industrial Inteligente</div>
+      </div>
+    </div>
+    <div class="user-info">
+      <button id="notif-btn" class="btn btn-secondary btn-sm" title="Central de Notificações">
+        🔔 <span id="notif-count">0</span>
+      </button>
+      <span id="role-badge" class="status-badge badge-normal">Minerva</span>
+      <span id="user-greeting">Olá, Usuário</span>
+      <button id="logout-btn" class="btn btn-secondary btn-sm">Sair</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="tab-map">🗺️ Mapa &amp; Clientes</button>
+    <button class="nav-tab" data-tab="tab-monitor">📡 Monitoramento em Tempo Real</button>
+    <button class="nav-tab" data-tab="tab-tickets">📋 Chamados (OS)</button>
+    <button class="nav-tab" data-tab="tab-logistics" id="nav-logistics">🚗 Logística &amp; Distância</button>
+    <button class="nav-tab" data-tab="tab-crud" id="nav-crud">⚙️ Gestão de Empresas (CRUD)</button>
+    <button class="nav-tab" data-tab="tab-notion" id="nav-notion">🔗 Notion Sync</button>
+  </nav>
+
+  <main class="container">
+    <!-- ABA 1: MAPA DO BRASIL & CLIENTES -->
+    <section id="tab-map" class="tab-panel active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">Empresas Parceiras</div>
+          <div class="value" id="stat-companies">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Máquinas Monitoradas</div>
+          <div class="value" id="stat-machines">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Sensores Ativos</div>
+          <div class="value" id="stat-sensors">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Alertas Críticos</div>
+          <div class="value" id="stat-critical" style="color: var(--red);">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Mapa de Clientes no Brasil</span>
+          <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted);">
+            Clique em um marcador ou empresa abaixo para ver máquinas e sensores
+          </span>
+        </div>
+        <div id="brazil-map"></div>
+        <div id="company-cards" class="company-list-grid"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: MONITORAMENTO EM TEMPO REAL (DRILL-DOWN) -->
+    <section id="tab-monitor" class="tab-panel">
+      <div class="card">
+        <div id="monitor-breadcrumb" class="breadcrumb"></div>
+        <div id="monitor-content"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: LOGÍSTICA & DISTÂNCIA -->
+    <section id="tab-logistics" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Cálculo de Distância, Tempo e Combustível</span>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">
+            Origem: Rua Niterói, São Caetano do Sul - SP
+          </span>
+        </div>
+        <p style="margin-bottom: 16px; color: var(--text-muted); font-size: 0.92rem;">
+          Veículo padrão da frota: <strong>Fiat Strada Endurance Cabine Plus 1.3 MT 2027</strong><br />
+          Consumo urbano: 9,1–9,3 km/l (etanol) | 13,0–13,1 km/l (gasolina) &bull;
+          Consumo rodoviário: 10,0–10,1 km/l (etanol) | 14,2–14,7 km/l (gasolina)
+        </p>
+
+        <div class="grid-2" style="margin-bottom: 20px;">
+          <div class="form-group">
+            <label for="log-company">Selecione a Empresa Cliente</label>
+            <select id="log-company"></select>
+          </div>
+          <div class="form-group">
+            <label for="log-fuel">Combustível</label>
+            <select id="log-fuel">
+              <option value="gasoline">Gasolina</option>
+              <option value="ethanol">Etanol</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="logistics-result" class="stats-grid"></div>
+      </div>
+    </section>
+
+    <!-- ABA 4: GESTÃO (CRUD) -->
+    <section id="tab-crud" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span id="crud-form-title">Cadastrar Nova Empresa</span>
+          </div>
+          <form id="crud-form">
+            <input type="hidden" id="crud-id" />
+            <div class="form-group">
+              <label for="crud-name">Nome da Empresa</label>
+              <input type="text" id="crud-name" placeholder="Ex: Indústria Alfa Ltda" required />
+            </div>
+            <div class="form-group">
+              <label for="crud-city">Cidade / UF</label>
+              <input type="text" id="crud-city" placeholder="Ex: Joinville - SC" required />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="crud-lat">Latitude</label>
+                <input type="number" step="any" id="crud-lat" placeholder="-26.3045" required />
+              </div>
+              <div class="form-group">
+                <label for="crud-lng">Longitude</label>
+                <input type="number" step="any" id="crud-lng" placeholder="-48.8487" required />
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <button type="submit" class="btn btn-primary">Salvar Empresa</button>
+              <button type="button" id="crud-cancel" class="btn btn-secondary" style="display: none;">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Empresas Cadastradas</div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Empresa</th>
+                  <th>Cidade</th>
+                  <th>Máquinas</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="crud-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ABA 5: CHAMADOS (ORDENS DE SERVIÇO) -->
+    <section id="tab-tickets" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Ordens de Serviço &amp; Chamados Técnicos</span>
+          <button class="btn btn-secondary btn-sm" onclick="clearResolvedTickets()">Limpar Resolvidos</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>OS #</th>
+                <th>Empresa / Máquina</th>
+                <th>Sensor / Motivo</th>
+                <th>Rota &amp; Combustível (Strada)</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tickets-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 6: NOTION SYNC -->
+    <section id="tab-notion" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Integração com Banco de Dados Notion</div>
+        <p style="color: var(--text-muted); margin-bottom: 16px; font-size: 0.92rem;">
+          Como o site roda diretamente no <strong>GitHub Pages</strong> (estático), você pode exportar os dados atuais em formato compatível com o Notion ou sincronizar via Antigravity MCP.
+        </p>
+        <div class="form-group">
+          <label for="notion-db-id">ID do Database no Notion (opcional)</label>
+          <input type="text" id="notion-db-id" placeholder="Ex: a1b2c3d4e5f6..." />
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-primary" style="width: auto;" onclick="saveNotionConfig()">Salvar ID do Notion</button>
+          <button class="btn btn-secondary" onclick="exportNotionCSV()">Exportar CSV para Notion</button>
+          <button class="btn btn-secondary" onclick="exportNotionJSON()">Copiar JSON Completo</button>
+        </div>
+        <div id="notion-status" style="margin-top: 12px; font-size: 0.88rem; color: var(--green);"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

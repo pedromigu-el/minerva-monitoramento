@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minerva | Acesso ao Sistema</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-header">
+      <h1>MINERVA</h1>
+      <p>Monitoramento Industrial &amp; Inteligência de Sensores</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-target="login-form">Entrar</button>
+      <button class="auth-tab" data-target="register-form">Cadastrar</button>
+    </div>
+
+    <!-- Tela de Login -->
+    <form id="login-form" class="auth-form active">
+      <div id="login-error" class="error-msg"></div>
+      <div class="form-group">
+        <label for="login-email">E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@email.com" required />
+      </div>
+      <div class="form-group">
+        <label for="login-password">Senha</label>
+        <input type="password" id="login-password" placeholder="••••••••" required />
+      </div>
+      <button type="submit" class="btn btn-primary">Acessar Sistema</button>
+      <div class="demo-hint">
+        <strong>Minerva (Admin):</strong> admin@minerva.com.br / 123456<br />
+        <strong>Cliente (Demo):</strong> cliente@metalurgica.com.br / 123456
+      </div>
+    </form>
+
+    <!-- Tela de Cadastro -->
+    <form id="register-form" class="auth-form">
+      <div id="register-error" class="error-msg"></div>
+      <div class="form-group">
+        <label for="reg-name">Nome completo</label>
+        <input type="text" id="reg-name" placeholder="Ex: Maria Oliveira" required />
+      </div>
+      <div class="form-group">
+        <label for="reg-email">E-mail</label>
+        <input type="email" id="reg-email" placeholder="maria@empresa.com.br" required />
+      </div>
+      <div class="form-group">
+        <label for="reg-role">Perfil de Acesso</label>
+        <select id="reg-role">
+          <option value="minerva">Funcionário Minerva (Acesso Total)</option>
+          <option value="client">Funcionário de Empresa Cliente</option>
+        </select>
+      </div>
+      <div class="form-group" id="reg-company-group" style="display: none;">
+        <label for="reg-company">Empresa Vinculada</label>
+        <select id="reg-company">
+          <option value="comp-1">Metalúrgica Paulista S.A.</option>
+          <option value="comp-2">AgroTech Campinas Ltda.</option>
+          <option value="comp-3">SulComponentes Automotivos</option>
+          <option value="comp-4">MinasPlast Embalagens</option>
+          <option value="comp-5">RioNaval Manutenção</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Senha</label>
+        <input type="password" id="reg-password" placeholder="Mínimo 6 caracteres" required />
+      </div>
+      <div class="form-group">
+        <label for="reg-confirm">Confirmação de senha</label>
+        <input type="password" id="reg-confirm" placeholder="Repita a senha" required />
+      </div>
+      <button type="submit" class="btn btn-primary">Criar Conta e Entrar</button>
+    </form>
+  </div>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>

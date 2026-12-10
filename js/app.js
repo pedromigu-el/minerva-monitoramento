@@ -1,0 +1,574 @@
+// Verificar sessão
+const sessionRaw = localStorage.getItem('minerva_session');
+if (!sessionRaw) {
+  window.location.href = 'index.html';
+}
+const session = JSON.parse(sessionRaw);
+document.getElementById('user-greeting').textContent = `Olá, ${session.name}`;
+const isClient = session.role === 'client';
+const roleBadge = document.getElementById('role-badge');
+if (isClient) {
+  roleBadge.textContent = 'Cliente';
+  roleBadge.className = 'status-badge badge-warning';
+  document.getElementById('nav-logistics').style.display = 'none';
+  document.getElementById('nav-crud').style.display = 'none';
+  document.getElementById('nav-notion').style.display = 'none';
+}
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  localStorage.removeItem('minerva_session');
+  window.location.href = 'index.html';
+});
+
+let companies = loadCompanies();
+function getVisibleCompanies() {
+  if (isClient && session.companyId) {
+    return companies.filter(c => c.id === session.companyId);
+  }
+  return companies;
+}
+let selectedCompanyId = getVisibleCompanies()[0]?.id || null;
+let selectedMachineId = null;
+let selectedSensorId = null;
+let map = null;
+let markersLayer = null;
+let notifCount = 0;
+const TICKETS_KEY = 'minerva_tickets';
+
+function loadTickets() {
+  return JSON.parse(localStorage.getItem(TICKETS_KEY) || '[]');
+}
+function saveTickets(tickets) {
+  localStorage.setItem(TICKETS_KEY, JSON.stringify(tickets));
+}
+
+// Navegação por abas
+function switchTab(tabId) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.nav-tab[data-tab="${tabId}"]`).classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+  if (tabId === 'tab-map' && map) {
+    setTimeout(() => map.invalidateSize(), 150);
+  }
+}
+
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+
+// Classificação de status do sensor
+function getSensorStatus(sensor) {
+  if (sensor.type.startsWith('NA') || sensor.type.startsWith('NF')) {
+    return sensor.value === 1 ? 'normal' : 'critical';
+  }
+  if (sensor.value >= sensor.crit || sensor.value < sensor.min * 0.8) return 'critical';
+  if (sensor.value > sensor.max || sensor.value < sensor.min) return 'warning';
+  return 'normal';
+}
+
+function statusLabel(status) {
+  if (status === 'critical') return 'Criticidade';
+  if (status === 'warning') return 'Ponto de Atenção';
+  return 'Normal';
+}
+
+// Atualizar estatísticas globais
+function updateStats() {
+  let machineCount = 0;
+  let sensorCount = 0;
+  let criticalCount = 0;
+
+  getVisibleCompanies().forEach(c => {
+    machineCount += c.machines.length;
+    c.machines.forEach(m => {
+      sensorCount += m.sensors.length;
+      m.sensors.forEach(s => {
+        if (getSensorStatus(s) === 'critical') criticalCount++;
+      });
+    });
+  });
+
+  document.getElementById('stat-companies').textContent = companies.length;
+  document.getElementById('stat-machines').textContent = machineCount;
+  document.getElementById('stat-sensors').textContent = sensorCount;
+  document.getElementById('stat-critical').textContent = criticalCount;
+}
+
+// Mapa do Brasil (Leaflet)
+function initMap() {
+  map = L.map('brazil-map').setView([-15.78, -47.92], 4);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+  markersLayer = L.layerGroup().addTo(map);
+  renderMapMarkers();
+}
+
+function renderMapMarkers() {
+  if (!markersLayer) return;
+  markersLayer.clearLayers();
+
+  // Marcador da Minerva Matriz
+  L.marker([MINERVA_HQ.lat, MINERVA_HQ.lng])
+    .addTo(markersLayer)
+    .bindPopup(`<strong>${MINERVA_HQ.name}</strong><br/>${MINERVA_HQ.address}`);
+
+  // Marcadores das empresas clientes
+  getVisibleCompanies().forEach(comp => {
+    const marker = L.marker([comp.lat, comp.lng]).addTo(markersLayer);
+    marker.bindPopup(`
+      <strong>${comp.name}</strong><br/>
+      ${comp.city}<br/>
+      Máquinas: ${comp.machines.length}<br/>
+      <button onclick="openCompanyMonitor('${comp.id}')" style="margin-top:6px;padding:4px 8px;cursor:pointer;">
+        Ver Máquinas
+      </button>
+    `);
+  });
+
+  // Cards de empresas abaixo do mapa
+  const container = document.getElementById('company-cards');
+  container.innerHTML = getVisibleCompanies().map(c => `
+    <div class="company-card" onclick="openCompanyMonitor('${c.id}')">
+      <h4 style="color: var(--blue-dark); margin-bottom: 4px;">${c.name}</h4>
+      <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">📍 ${c.city}</div>
+      <div style="font-size: 0.85rem;">
+        <strong>${c.machines.length}</strong> máquina(s) monitorada(s)
+      </div>
+    </div>
+  `).join('');
+}
+
+window.openCompanyMonitor = function(companyId) {
+  selectedCompanyId = companyId;
+  selectedMachineId = null;
+  selectedSensorId = null;
+  switchTab('tab-monitor');
+  renderMonitor();
+};
+
+// Drill-down de Monitoramento
+function renderMonitor() {
+  const company = companies.find(c => c.id === selectedCompanyId) || companies[0];
+  if (!company) {
+    document.getElementById('monitor-content').innerHTML = '<p>Nenhuma empresa cadastrada.</p>';
+    return;
+  }
+
+  const bc = document.getElementById('monitor-breadcrumb');
+  const content = document.getElementById('monitor-content');
+
+  // Nível 3: Detalhe direto do Sensor
+  if (selectedMachineId && selectedSensorId) {
+    const machine = company.machines.find(m => m.id === selectedMachineId);
+    const sensor = machine?.sensors.find(s => s.id === selectedSensorId);
+    if (sensor) {
+      const st = getSensorStatus(sensor);
+      bc.innerHTML = `
+        <button onclick="selectedMachineId=null;selectedSensorId=null;renderMonitor()">${company.name}</button> /
+        <button onclick="selectedSensorId=null;renderMonitor()">${machine.name}</button> /
+        <span>${sensor.name}</span>
+      `;
+      content.innerHTML = `
+        <div class="card-title">
+          <span>${sensor.name} (${sensor.type})</span>
+          <span class="status-badge badge-${st}">${statusLabel(st)}</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 16px;">
+          Empresa: <strong>${company.name}</strong> &bull; Setor: <strong>${machine.sector}</strong>
+        </p>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">Leitura Atual (Tempo Real)</div>
+            <div class="value">${sensor.value} ${sensor.unit}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Faixa Normal</div>
+            <div class="value" style="font-size: 1.3rem;">${sensor.min} – ${sensor.max} ${sensor.unit}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Limite Crítico</div>
+            <div class="value" style="font-size: 1.3rem; color: var(--red);">${sensor.crit} ${sensor.unit}</div>
+          </div>
+        </div>
+        ${st === 'critical' ? '<div class="critical-alert">⚠️ ALERTA CRÍTICO: Algo está errado nesta máquina! Verificar imediatamente.</div>' : ''}
+        <div style="margin-top: 14px;">
+          <button class="btn btn-danger btn-sm" onclick="openTicket('${company.id}','${machine.id}','${sensor.id}')">
+            📋 Abrir Ordem de Serviço (OS)
+          </button>
+        </div>
+        <div class="chart-box">
+          <strong style="color: var(--blue-dark); font-size: 0.92rem;">Histórico de Leituras (Tempo Real)</strong>
+          <canvas id="sensor-chart" width="600" height="180" style="width: 100%; height: 180px; margin-top: 10px;"></canvas>
+        </div>
+      `;
+      drawSensorChart(sensor);
+      return;
+    }
+  }
+
+  // Nível 2: Sensores da Máquina
+  if (selectedMachineId) {
+    const machine = company.machines.find(m => m.id === selectedMachineId);
+    if (machine) {
+      bc.innerHTML = `
+        <button onclick="selectedMachineId=null;renderMonitor()">${company.name}</button> /
+        <span>${machine.name}</span>
+      `;
+      content.innerHTML = `
+        <div class="card-title">
+          <span>${machine.name} — Setor: ${machine.sector}</span>
+        </div>
+        <div class="sensor-grid">
+          ${machine.sensors.map(s => {
+            const st = getSensorStatus(s);
+            return `
+              <div class="sensor-card status-${st}" onclick="selectedSensorId='${s.id}';renderMonitor()">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong>${s.name}</strong>
+                  <span class="status-badge badge-${st}">${statusLabel(st)}</span>
+                </div>
+                <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Tipo: ${s.type}</div>
+                <div style="font-size:1.5rem;font-weight:700;color:var(--blue-dark);">${s.value} ${s.unit}</div>
+                ${st === 'critical' ? '<div class="critical-alert">⚠️ Alerta vermelho: falha detectada!</div>' : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      return;
+    }
+  }
+
+  // Nível 1: Máquinas da Empresa
+  bc.innerHTML = `<span>${company.name} (${company.city})</span>`;
+  content.innerHTML = `
+    <div class="card-title">Máquinas Monitoradas em ${company.name}</div>
+    ${company.machines.length === 0 ? '<p>Nenhuma máquina cadastrada para esta empresa.</p>' : `
+      <div class="company-list-grid">
+        ${company.machines.map(m => {
+          const hasCrit = m.sensors.some(s => getSensorStatus(s) === 'critical');
+          return `
+            <div class="company-card" onclick="selectedMachineId='${m.id}';renderMonitor()">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h4 style="color:var(--blue-dark);">${m.name}</h4>
+                ${hasCrit ? '<span class="status-badge badge-critical">⚠️ Crítico</span>' : '<span class="status-badge badge-normal">Operando</span>'}
+              </div>
+              <div style="font-size:0.85rem;color:var(--text-muted);margin:6px 0;">Setor: ${m.sector}</div>
+              <div style="font-size:0.85rem;"><strong>${m.sensors.length}</strong> sensores ativos</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `}
+  `;
+}
+
+// Simulação em tempo real dos sensores
+setInterval(() => {
+  companies.forEach(c => {
+    c.machines.forEach(m => {
+      m.sensors.forEach(s => {
+        if (!s.history) s.history = [s.value];
+        if (!s.type.startsWith('NA') && !s.type.startsWith('NF')) {
+          const prevStatus = getSensorStatus(s);
+          const delta = (Math.random() - 0.48) * (s.max - s.min) * 0.06;
+          s.value = Number(Math.max(0, s.value + delta).toFixed(1));
+          const newStatus = getSensorStatus(s);
+          if (prevStatus !== 'critical' && newStatus === 'critical') {
+            showToast(`⚠️ CRÍTICO: ${s.name} em ${m.name} (${c.name}) atingiu ${s.value} ${s.unit}`);
+          }
+        }
+        s.history.push(s.value);
+        if (s.history.length > 20) s.history.shift();
+      });
+    });
+  });
+  updateStats();
+  if (document.getElementById('tab-monitor').classList.contains('active')) {
+    renderMonitor();
+  }
+}, 2500);
+
+// Logística & Distância (Haversine + fator rodoviário)
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function renderLogisticsOptions() {
+  const select = document.getElementById('log-company');
+  select.innerHTML = companies.map(c => `<option value="${c.id}">${c.name} (${c.city})</option>`).join('');
+  calculateLogistics();
+}
+
+function calculateLogistics() {
+  const compId = document.getElementById('log-company').value;
+  const fuel = document.getElementById('log-fuel').value;
+  const comp = companies.find(c => c.id === compId);
+  if (!comp) return;
+
+  const straightKm = haversineKm(MINERVA_HQ.lat, MINERVA_HQ.lng, comp.lat, comp.lng);
+  const roadKm = Math.max(5, straightKm * 1.22); // Fator rodoviário aproximado
+  const isUrban = roadKm < 35;
+  const avgSpeed = isUrban ? 35 : 80;
+  const hours = roadKm / avgSpeed;
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+
+  const kmPerLiter = isUrban ? VEHICLE_SPECS.urban[fuel] : VEHICLE_SPECS.highway[fuel];
+  const liters = roadKm / kmPerLiter;
+
+  document.getElementById('logistics-result').innerHTML = `
+    <div class="stat-card">
+      <div class="label">Distância Estimada (Carro)</div>
+      <div class="value">${roadKm.toFixed(1)} km</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Tempo Estimado de Viagem</div>
+      <div class="value">${h}h ${m}min</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Consumo (${fuel === 'gasoline' ? 'Gasolina' : 'Etanol'})</div>
+      <div class="value">${liters.toFixed(2)} L</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Média Utilizada (${isUrban ? 'Urbano' : 'Rodoviário'})</div>
+      <div class="value">${kmPerLiter.toFixed(2)} km/l</div>
+    </div>
+  `;
+}
+
+document.getElementById('log-company').addEventListener('change', calculateLogistics);
+document.getElementById('log-fuel').addEventListener('change', calculateLogistics);
+
+// CRUD de Empresas
+function renderCrudTable() {
+  const tbody = document.getElementById('crud-table-body');
+  tbody.innerHTML = companies.map(c => `
+    <tr>
+      <td><strong>${c.name}</strong></td>
+      <td>${c.city}</td>
+      <td>${c.machines.length}</td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">Excluir</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('crud-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const id = document.getElementById('crud-id').value;
+  const name = document.getElementById('crud-name').value.trim();
+  const city = document.getElementById('crud-city').value.trim();
+  const lat = parseFloat(document.getElementById('crud-lat').value);
+  const lng = parseFloat(document.getElementById('crud-lng').value);
+
+  if (id) {
+    const comp = companies.find(c => c.id === id);
+    if (comp) {
+      comp.name = name;
+      comp.city = city;
+      comp.lat = lat;
+      comp.lng = lng;
+    }
+  } else {
+    companies.push({
+      id: 'comp-' + Date.now(),
+      name,
+      city,
+      lat,
+      lng,
+      machines: [
+        {
+          id: 'maq-' + Date.now(),
+          name: 'Máquina Padrão M-01',
+          sector: 'Produção',
+          sensors: [
+            { id: 's-' + Date.now(), name: 'Sensor Temperatura', type: 'Temperatura', unit: '°C', value: 62.0, min: 25, max: 80, crit: 90 }
+          ]
+        }
+      ]
+    });
+  }
+
+  saveCompanies(companies);
+  resetCrudForm();
+  refreshAll();
+});
+
+window.editCompany = function(id) {
+  const comp = companies.find(c => c.id === id);
+  if (!comp) return;
+  document.getElementById('crud-id').value = comp.id;
+  document.getElementById('crud-name').value = comp.name;
+  document.getElementById('crud-city').value = comp.city;
+  document.getElementById('crud-lat').value = comp.lat;
+  document.getElementById('crud-lng').value = comp.lng;
+  document.getElementById('crud-form-title').textContent = 'Editar Empresa';
+  document.getElementById('crud-cancel').style.display = 'inline-flex';
+};
+
+window.deleteCompany = function(id) {
+  if (!confirm('Deseja realmente excluir esta empresa?')) return;
+  companies = companies.filter(c => c.id !== id);
+  saveCompanies(companies);
+  refreshAll();
+};
+
+function resetCrudForm() {
+  document.getElementById('crud-form').reset();
+  document.getElementById('crud-id').value = '';
+  document.getElementById('crud-form-title').textContent = 'Cadastrar Nova Empresa';
+  document.getElementById('crud-cancel').style.display = 'none';
+}
+
+document.getElementById('crud-cancel').addEventListener('click', resetCrudForm);
+
+function refreshAll() {
+  updateStats();
+  renderMapMarkers();
+  renderMonitor();
+  renderLogisticsOptions();
+  renderCrudTable();
+  renderTickets();
+}
+
+// Gráfico Canvas puro para histórico do sensor
+function drawSensorChart(sensor) {
+  const canvas = document.getElementById('sensor-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const data = sensor.history && sensor.history.length ? sensor.history : [sensor.value];
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const minVal = Math.min(...data, sensor.min);
+  const maxVal = Math.max(...data, sensor.crit);
+  const range = maxVal - minVal || 1;
+
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, h - 20);
+  ctx.lineTo(w, h - 20);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  data.forEach((val, i) => {
+    const x = (i / Math.max(1, data.length - 1)) * (w - 20) + 10;
+    const y = h - 20 - ((val - minVal) / range) * (h - 40);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+// Notificações
+function showToast(msg) {
+  notifCount++;
+  document.getElementById('notif-count').textContent = notifCount;
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 5000);
+}
+
+// Ordens de Serviço (Chamados)
+window.openTicket = function(compId, maqId, sensId) {
+  const comp = companies.find(c => c.id === compId);
+  const maq = comp?.machines.find(m => m.id === maqId);
+  const sens = maq?.sensors.find(s => s.id === sensId);
+  if (!comp || !maq || !sens) return;
+
+  const roadKm = Math.max(5, haversineKm(MINERVA_HQ.lat, MINERVA_HQ.lng, comp.lat, comp.lng) * 1.22);
+  const kmPerL = roadKm < 35 ? VEHICLE_SPECS.urban.gasoline : VEHICLE_SPECS.highway.gasoline;
+  const liters = (roadKm / kmPerL).toFixed(2);
+
+  const tickets = loadTickets();
+  tickets.unshift({
+    id: 'OS-' + String(Date.now()).slice(-4),
+    company: comp.name,
+    machine: maq.name,
+    sensor: `${sens.name} (${sens.value} ${sens.unit})`,
+    route: `${roadKm.toFixed(1)} km | ${liters} L Gasolina`,
+    status: 'Aberta'
+  });
+  saveTickets(tickets);
+  renderTickets();
+  switchTab('tab-tickets');
+};
+
+window.resolveTicket = function(id) {
+  const tickets = loadTickets();
+  const t = tickets.find(x => x.id === id);
+  if (t) t.status = 'Resolvida';
+  saveTickets(tickets);
+  renderTickets();
+};
+
+window.clearResolvedTickets = function() {
+  saveTickets(loadTickets().filter(t => t.status !== 'Resolvida'));
+  renderTickets();
+};
+
+function renderTickets() {
+  const tbody = document.getElementById('tickets-table-body');
+  if (!tbody) return;
+  const tickets = loadTickets();
+  tbody.innerHTML = tickets.length === 0
+    ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Nenhuma Ordem de Serviço aberta.</td></tr>'
+    : tickets.map(t => `
+      <tr>
+        <td><strong>${t.id}</strong></td>
+        <td>${t.company}<br/><small style="color:var(--text-muted);">${t.machine}</small></td>
+        <td>${t.sensor}</td>
+        <td>${t.route}</td>
+        <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : 'badge-normal'}">${t.status}</span></td>
+        <td>${t.status === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="resolveTicket('${t.id}')">Resolver</button>` : '—'}</td>
+      </tr>
+    `).join('');
+}
+
+// Notion Sync Helpers
+window.saveNotionConfig = function() {
+  const id = document.getElementById('notion-db-id').value.trim();
+  localStorage.setItem('minerva_notion_db', id);
+  document.getElementById('notion-status').textContent = 'ID do Notion salvo com sucesso!';
+};
+
+window.exportNotionCSV = function() {
+  const rows = [['Empresa', 'Cidade', 'Maquina', 'Setor', 'Sensor', 'Tipo', 'Valor', 'Unidade']];
+  companies.forEach(c => c.machines.forEach(m => m.sensors.forEach(s => {
+    rows.push([c.name, c.city, m.name, m.sector, s.name, s.type, s.value, s.unit]);
+  })));
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'minerva_notion_export.csv';
+  a.click();
+  document.getElementById('notion-status').textContent = 'CSV exportado! Importe diretamente no Notion.';
+};
+
+window.exportNotionJSON = function() {
+  navigator.clipboard.writeText(JSON.stringify(companies, null, 2));
+  document.getElementById('notion-status').textContent = 'JSON copiado para a área de transferência!';
+};
+
+// Inicialização
+initMap();
+refreshAll();
