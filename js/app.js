@@ -512,10 +512,10 @@ window.openTicket = function(compId, maqId, sensId) {
   switchTab('tab-tickets');
 };
 
-window.resolveTicket = function(id) {
+window.moveTicket = function(id, nextStatus) {
   const tickets = loadTickets();
   const t = tickets.find(x => x.id === id);
-  if (t) t.status = 'Resolvida';
+  if (t) t.status = nextStatus;
   saveTickets(tickets);
   renderTickets();
 };
@@ -527,8 +527,31 @@ window.clearResolvedTickets = function() {
 
 function renderTickets() {
   const tbody = document.getElementById('tickets-table-body');
+  const board = document.getElementById('kanban-board');
   if (!tbody) return;
   const tickets = loadTickets();
+
+  if (board) {
+    const cols = ['Aberta', 'Em Deslocamento', 'Resolvida'];
+    board.innerHTML = cols.map(col => {
+      const items = tickets.filter(t => t.status === col);
+      return `
+        <div class="kanban-col">
+          <h4><span>${col}</span><span>${items.length}</span></h4>
+          ${items.length === 0 ? '<div style="color:var(--text-muted);font-size:0.82rem;">Nenhum chamado</div>' : items.map(t => `
+            <div class="kanban-item">
+              <strong>${t.id} — ${t.company}</strong>
+              <div style="color:var(--text-muted);margin:4px 0;">${t.machine} &bull; ${t.sensor}</div>
+              <div style="font-size:0.78rem;color:var(--blue-primary);margin-bottom:8px;">🚗 ${t.route}</div>
+              ${col === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Em Deslocamento')">Despachar Equipe</button>` : ''}
+              ${col === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${t.id}','Resolvida')">Concluir OS</button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }).join('');
+  }
+
   tbody.innerHTML = tickets.length === 0
     ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Nenhuma Ordem de Serviço aberta.</td></tr>'
     : tickets.map(t => `
@@ -537,8 +560,8 @@ function renderTickets() {
         <td>${t.company}<br/><small style="color:var(--text-muted);">${t.machine}</small></td>
         <td>${t.sensor}</td>
         <td>${t.route}</td>
-        <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : 'badge-normal'}">${t.status}</span></td>
-        <td>${t.status === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="resolveTicket('${t.id}')">Resolver</button>` : '—'}</td>
+        <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : t.status === 'Em Deslocamento' ? 'badge-warning' : 'badge-normal'}">${t.status}</span></td>
+        <td>${t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Resolvida')">Resolver</button>` : '—'}</td>
       </tr>
     `).join('');
 }

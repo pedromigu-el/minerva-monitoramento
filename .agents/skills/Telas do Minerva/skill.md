@@ -21,4 +21,4 @@ Telas de monitoramento:
 Quero que a tela inicial seja o mapa do Brasil com um ponto em cada cidade em que temos clientes, onde estará escrito quantas empresas temos como parceiros. Clicando em uma empresa em específico, mostrará todas as máquinas e sensores monitorados daquela empresa, e conforme formos clicando em cada especificação, vai ficando mais específico até chegar a uma tela onde as informações fiquem mais diretas (incluindo gráfico de histórico de leituras e botão para abrir Ordem de Serviço).
 
 Tela de Chamados (OS):
-Aba para acompanhamento e resolução de Ordens de Serviço abertas a partir dos sensores, já exibindo a distância e o consumo estimado de combustível da frota.
+Aba para acompanhamento e resolução de Ordens de Serviço abertas a partir dos sensores, com quadro Kanban de alinhamento de equipes (Aberta, Em Deslocamento e Resolvida), exibindo a distância e o consumo estimado de combustível da frota.
