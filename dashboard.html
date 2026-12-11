@@ -17,8 +17,9 @@
       </div>
     </div>
     <div class="user-info">
+      <span class="live-indicator"><i></i> AO VIVO <small id="last-reading">--:--:--</small></span>
       <button id="notif-btn" class="btn btn-secondary btn-sm" title="Central de Notificações">
-        🔔 <span id="notif-count">0</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notif-count">0</span>
       </button>
       <span id="role-badge" class="status-badge badge-normal">Minerva</span>
       <span id="user-greeting">Olá, Usuário</span>
@@ -27,12 +28,12 @@
   </header>
 
   <nav class="nav-tabs">
-    <button class="nav-tab active" data-tab="tab-map">🗺️ Mapa &amp; Clientes</button>
-    <button class="nav-tab" data-tab="tab-monitor">📡 Monitoramento em Tempo Real</button>
-    <button class="nav-tab" data-tab="tab-tickets">📋 Chamados (OS)</button>
-    <button class="nav-tab" data-tab="tab-logistics" id="nav-logistics">🚗 Logística &amp; Distância</button>
-    <button class="nav-tab" data-tab="tab-crud" id="nav-crud">⚙️ Gestão de Empresas (CRUD)</button>
-    <button class="nav-tab" data-tab="tab-notion" id="nav-notion">🔗 Notion Sync</button>
+    <button class="nav-tab active" data-tab="tab-map">Mapa &amp; Clientes</button>
+    <button class="nav-tab" data-tab="tab-monitor">Monitoramento em Tempo Real</button>
+    <button class="nav-tab" data-tab="tab-tickets">Chamados (OS)</button>
+    <button class="nav-tab" data-tab="tab-logistics" id="nav-logistics">Logística &amp; Distância</button>
+    <button class="nav-tab" data-tab="tab-crud" id="nav-crud">Gestão de Empresas (CRUD)</button>
+    <button class="nav-tab" data-tab="tab-notion" id="nav-notion">Notion Sync</button>
   </nav>
 
   <main class="container">
@@ -73,6 +74,7 @@
     <section id="tab-monitor" class="tab-panel">
       <div class="card">
         <div id="monitor-breadcrumb" class="breadcrumb"></div>
+        <div class="monitor-tools"><label for="quick-company">Empresa</label><select id="quick-company"></select></div>
         <div id="monitor-content"></div>
       </div>
     </section>
@@ -97,6 +99,7 @@
             <label for="log-company">Selecione a Empresa Cliente</label>
             <select id="log-company"></select>
           </div>
+          <div class="form-group"><label for="log-price">Preço do Litro (R$)</label><input id="log-price" type="number" min="0" step="0.01" value="6.19"></div>
           <div class="form-group">
             <label for="log-fuel">Combustível</label>
             <select id="log-fuel">
@@ -122,10 +125,12 @@
             <div class="form-group">
               <label for="crud-name">Nome da Empresa</label>
               <input type="text" id="crud-name" placeholder="Ex: Indústria Alfa Ltda" required />
+              <div class="field-error" id="crud-name-error"></div>
             </div>
             <div class="form-group">
               <label for="crud-city">Cidade / UF</label>
               <input type="text" id="crud-city" placeholder="Ex: Joinville - SC" required />
+              <div class="field-error" id="crud-city-error"></div>
             </div>
             <div class="grid-2">
               <div class="form-group">

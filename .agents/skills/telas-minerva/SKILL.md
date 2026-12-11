@@ -22,3 +22,8 @@ Quero que a tela inicial seja o mapa do Brasil com um ponto em cada cidade em qu
 
 Tela de Chamados (OS):
 Aba para acompanhamento e resolução de Ordens de Serviço abertas a partir dos sensores, com quadro Kanban de alinhamento de equipes (Aberta, Em Deslocamento e Resolvida), exibindo a distância e o consumo estimado de combustível da frota.
+---
+name: telas-minerva
+description: Requisitos das telas, acesso e fluxo operacional do Minerva.
+---
+

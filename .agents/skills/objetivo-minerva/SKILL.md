@@ -7,3 +7,8 @@ Fiat Strada Endurance Cabine Plus 1.3 MT 2027
 • Consumo rodoviário: 10,0 km/l a 10,1 km/l (etanol) | 14,2 km/l a 14,7 km/l (gasolina).
 
 Para apoiar a operação da Minerva e dos clientes, o sistema também conta com controle de acesso por perfil (RBAC), histórico de leituras em gráfico, notificações em tempo real para estados críticos, abertura de Ordens de Serviço (OS) com rota/combustível calculados e exportação/sincronização com o Notion.
+---
+name: objetivo-minerva
+description: Contexto funcional e objetivo do sistema Minerva.
+---
+
