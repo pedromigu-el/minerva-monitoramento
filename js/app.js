@@ -180,12 +180,12 @@ function initMap() {
     minZoom: 4,
     maxBounds: [[-34.5, -74.5], [5.5, -34.0]],
     maxBoundsViscosity: 1.0
-  }).setView([-15.78, -47.92], 4);
+  }).setView([-23.2, -46.8], 6);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
   markersLayer = L.layerGroup().addTo(map);
-  renderMapMarkers(true);
+  renderMapMarkers(false);
 }
 
 function renderMapMarkers(shouldFit = false) {
@@ -196,7 +196,7 @@ function renderMapMarkers(shouldFit = false) {
   const boundsPoints = [[MINERVA_HQ.lat, MINERVA_HQ.lng]];
 
   // Marcador da Minerva Matriz
-  L.marker([MINERVA_HQ.lat, MINERVA_HQ.lng], { icon: createPinIcon('hq', 'M') })
+  L.marker([MINERVA_HQ.lat, MINERVA_HQ.lng], { icon: createPinIcon('hq', 'M'), zIndexOffset: 200 })
     .addTo(markersLayer)
     .bindPopup(`<strong>${MINERVA_HQ.name}</strong><br/>${MINERVA_HQ.address}`);
 
@@ -205,7 +205,8 @@ function renderMapMarkers(shouldFit = false) {
     boundsPoints.push([comp.lat, comp.lng]);
     const st = getCompanyStatus(comp);
     const initial = comp.name.trim().charAt(0).toUpperCase();
-    const marker = L.marker([comp.lat, comp.lng], { icon: createPinIcon(st, initial) }).addTo(markersLayer);
+    const zIndexOffset = st === 'critical' ? 1000 : st === 'warning' ? 500 : 0;
+    const marker = L.marker([comp.lat, comp.lng], { icon: createPinIcon(st, initial), zIndexOffset }).addTo(markersLayer);
     marker.bindPopup(`
       <strong>${comp.name}</strong><br/>
       ${comp.city}<br/>
@@ -228,13 +229,13 @@ function renderMapMarkers(shouldFit = false) {
     const st = getCompanyStatus(c);
     return `
       <div class="company-card" onclick="openCompanyMonitor('${c.id}')">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;">
           <h4 style="color: var(--blue-dark);">${c.name}</h4>
           <span class="status-badge badge-${st}">${statusLabel(st)}</span>
         </div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">${c.city}</div>
         <div style="font-size: 0.85rem;">
-          <strong>${c.machines.length}</strong> máquina(s) monitorada(s)
+          <strong>${c.machines.length}</strong> ${c.machines.length === 1 ? 'máquina monitorada' : 'máquinas monitoradas'}
         </div>
       </div>
     `;
