@@ -15,28 +15,5 @@ Plataforma web para acompanhamento em tempo real de sensores industriais simulad
   - Rodoviário: 10,0–10,1 km/l (etanol) | 14,2–14,7 km/l (gasolina)
 - **Gestão (CRUD)**: Criação, consulta, edição e exclusão de empresas clientes persistidas no navegador (`localStorage`), pronto para integração futura com banco de dados no Notion via backend/API.
 
-## Estrutura do Projeto
-
-```text
-Minerva/
-├── index.html          # Login e Cadastro
-├── dashboard.html      # Painel principal com abas
-├── css/
-│   └── styles.css      # Identidade visual (branco e azul escuro)
-├── js/
-│   ├── auth.js         # Validação de login e cadastro
-│   ├── data.js         # Dados fictícios, coordenadas e specs do veículo
-│   └── app.js          # Mapa, drill-down, simulação, logística e CRUD
-└── README.md
-```
-
-## Como publicar no GitHub Pages
-
-1. Crie um repositório no GitHub (ex: `minerva-monitoramento`).
-2. Conecte e envie os arquivos:
-   ```bash
-   git branch -M main
-   git remote add origin https://github.com/SEU_USUARIO/minerva-monitoramento.git
-   git push -u origin main
-   ```
-3. No GitHub, acesse **Settings → Pages**, selecione a branch `main` e a pasta `/ (root)` e clique em **Save**.
+Repositório GitHub: https://github.com/pedromigu-el/minerva-monitoramento
+Site (GitHub Pages): https://pedromigu-el.github.io/minerva-monitoramento/
