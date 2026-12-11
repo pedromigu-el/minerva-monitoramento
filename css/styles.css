@@ -317,9 +317,9 @@ input:focus-visible {
 .stat-card {
   background: var(--bg-card);
   padding: 18px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 16px rgba(15, 23, 42, 0.04);
 }
 
 .stat-card .label {
@@ -336,11 +336,16 @@ input:focus-visible {
 
 .card {
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
   padding: 20px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 16px rgba(15, 23, 42, 0.04);
   margin-bottom: 20px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 10px 24px rgba(15, 23, 42, 0.05);
 }
 
 .card-title {
@@ -355,10 +360,10 @@ input:focus-visible {
 
 /* Map */
 #brazil-map {
-  height: 380px;
+  height: 430px;
   width: 100%;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
   z-index: 1;
 }
 

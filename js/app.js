@@ -214,16 +214,16 @@ function createPinIcon(type, label = '') {
   return L.divIcon({
     className: 'custom-pin-wrapper',
     html: `
-      <div style="position:relative;width:32px;height:42px;">
-        <svg viewBox="0 0 32 42" width="32" height="42" style="filter:drop-shadow(0 3px 5px rgba(0,0,0,0.35));">
+      <div style="position:relative;width:26px;height:34px;">
+        <svg viewBox="0 0 32 42" width="26" height="34" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.28));">
           <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 26 16 26s16-14 16-26C32 7.16 24.84 0 16 0z" fill="${fill}" stroke="#ffffff" stroke-width="2"/>
         </svg>
-        <span style="position:absolute;top:7px;left:0;width:32px;text-align:center;color:#ffffff;font-weight:800;font-size:13px;line-height:1;">${label}</span>
+        <span style="position:absolute;top:5px;left:0;width:26px;text-align:center;color:#ffffff;font-weight:800;font-size:11px;line-height:1;">${label}</span>
       </div>
     `,
-    iconSize: [32, 42],
-    iconAnchor: [16, 42],
-    popupAnchor: [0, -38]
+    iconSize: [26, 34],
+    iconAnchor: [13, 34],
+    popupAnchor: [0, -30]
   });
 }
 
@@ -234,11 +234,20 @@ function initMap() {
     maxBounds: [[-34.5, -74.5], [5.5, -34.0]],
     maxBoundsViscosity: 1.0
   }).setView([-23.2, -46.8], 6);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap'
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
   }).addTo(map);
   markersLayer = L.layerGroup().addTo(map);
   routeLayer = L.layerGroup().addTo(map);
+  let lastZoomLow = map.getZoom() < 9;
+  map.on('zoomend', () => {
+    const isLow = map.getZoom() < 9;
+    if (isLow !== lastZoomLow) {
+      lastZoomLow = isLow;
+      renderMapMarkers(false);
+    }
+  });
   renderMapMarkers(false);
 }
 
@@ -304,12 +313,33 @@ function renderMapMarkers(shouldFit = false) {
     .bindPopup(`<strong>${MINERVA_HQ.name}</strong><br/>${MINERVA_HQ.address}`);
 
   // Marcadores das empresas clientes coloridos por status
+  const isLowZoom = map && map.getZoom() < 9;
+  const plottedPoints = [[MINERVA_HQ.lat, MINERVA_HQ.lng]];
+  let offsetIndex = 0;
+
+  function getVisualCoords(lat, lng) {
+    if (!isLowZoom) return [lat, lng];
+    let vLat = lat;
+    let vLng = lng;
+    const isNear = () => plottedPoints.some(([pLat, pLng]) => Math.hypot(vLat - pLat, vLng - pLng) < 0.25);
+    if (isNear()) {
+      const sign = offsetIndex % 2 === 0 ? 1 : -1;
+      const step = Math.floor(offsetIndex / 2) + 1;
+      vLat = lat + 0.18 * step * sign;
+      vLng = lng - 0.22 * step * sign;
+      offsetIndex++;
+    }
+    plottedPoints.push([vLat, vLng]);
+    return [vLat, vLng];
+  }
+
   filtered.forEach(comp => {
     boundsPoints.push([comp.lat, comp.lng]);
+    const [markerLat, markerLng] = getVisualCoords(comp.lat, comp.lng);
     const st = getCompanyStatus(comp);
     const initial = comp.name.trim().charAt(0).toUpperCase();
     const zIndexOffset = st === 'critical' ? 1000 : st === 'warning' ? 500 : 0;
-    const marker = L.marker([comp.lat, comp.lng], { icon: createPinIcon(st, initial), zIndexOffset }).addTo(markersLayer);
+    const marker = L.marker([markerLat, markerLng], { icon: createPinIcon(st, initial), zIndexOffset }).addTo(markersLayer);
     marker.bindPopup(`
       <strong>${comp.name}</strong><br/>
       ${comp.city}<br/>
