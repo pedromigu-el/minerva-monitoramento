@@ -149,25 +149,38 @@ function updateStats() {
   document.getElementById('notif-count').textContent = criticalCount;
 }
 
-// Pinos customizados do mapa
+// Pinos customizados estilo Google Maps
 function createPinIcon(type, label = '') {
-  const size = type === 'hq' ? 30 : 26;
+  const colors = {
+    hq: '#1e3a8a',
+    normal: '#16a34a',
+    warning: '#ca8a04',
+    critical: '#dc2626'
+  };
+  const fill = colors[type] || '#1e3a8a';
   return L.divIcon({
     className: 'custom-pin-wrapper',
-    html: `<div class="map-pin pin-${type}">${label}</div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2]
+    html: `
+      <div style="position:relative;width:32px;height:42px;">
+        <svg viewBox="0 0 32 42" width="32" height="42" style="filter:drop-shadow(0 3px 5px rgba(0,0,0,0.35));">
+          <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 26 16 26s16-14 16-26C32 7.16 24.84 0 16 0z" fill="${fill}" stroke="#ffffff" stroke-width="2"/>
+        </svg>
+        <span style="position:absolute;top:7px;left:0;width:32px;text-align:center;color:#ffffff;font-weight:800;font-size:13px;line-height:1;">${label}</span>
+      </div>
+    `,
+    iconSize: [32, 42],
+    iconAnchor: [16, 42],
+    popupAnchor: [0, -38]
   });
 }
 
 // Mapa do Brasil (Leaflet)
 function initMap() {
   map = L.map('brazil-map', {
-    minZoom: 3,
-    maxBounds: [[-60, -90], [15, -25]],
-    maxBoundsViscosity: 0.8
-  }).setView([-22.5, -46.5], 5);
+    minZoom: 4,
+    maxBounds: [[-34.5, -74.5], [5.5, -34.0]],
+    maxBoundsViscosity: 1.0
+  }).setView([-15.78, -47.92], 4);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
@@ -191,7 +204,8 @@ function renderMapMarkers(shouldFit = false) {
   visible.forEach(comp => {
     boundsPoints.push([comp.lat, comp.lng]);
     const st = getCompanyStatus(comp);
-    const marker = L.marker([comp.lat, comp.lng], { icon: createPinIcon(st) }).addTo(markersLayer);
+    const initial = comp.name.trim().charAt(0).toUpperCase();
+    const marker = L.marker([comp.lat, comp.lng], { icon: createPinIcon(st, initial) }).addTo(markersLayer);
     marker.bindPopup(`
       <strong>${comp.name}</strong><br/>
       ${comp.city}<br/>

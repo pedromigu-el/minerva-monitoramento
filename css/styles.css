@@ -355,7 +355,7 @@ input:focus-visible {
 
 /* Map */
 #brazil-map {
-  height: 460px;
+  height: 380px;
   width: 100%;
   border-radius: var(--radius);
   border: 1px solid var(--border);
