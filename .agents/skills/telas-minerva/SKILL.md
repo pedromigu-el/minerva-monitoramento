@@ -1,26 +1,5 @@
-# Telas e Fluxos do Minerva
+A porta de entrada do sistema Minerva é a tela de login e cadastro, construída em HTML, CSS e JavaScript, com validação clara dos campos e mensagens de erro amigáveis. No login, o usuário informa seu e-mail e senha para entrar no painel conforme o seu perfil de acesso. No cadastro, o sistema solicita o nome completo, o e-mail, o perfil de acesso — que pode ser de funcionário da Minerva com visão total ou de funcionário de uma empresa cliente vinculado apenas à sua fábrica —, além da senha e da confirmação de senha, encaminhando o usuário diretamente para a página inicial após validar tudo.
 
-## 1. Tela de Login e Cadastro (`index.html`)
-- Desenvolvida em HTML, CSS e JavaScript com validação de campos e mensagens de erro claras.
-- **Login**: valida e-mail e senha, iniciando sessão com perfil de acesso (RBAC).
-- **Cadastro**: recebe **Nome completo**, **E-mail**, **Perfil de acesso** (Funcionário Minerva com acesso total ou Funcionário de Empresa Cliente vinculado a uma empresa), **Senha** e **Confirmação de senha**.
+Logo ao entrar, o usuário encontra a aba de Mapa e Clientes, que exibe os quatro indicadores principais no topo com a quantidade de empresas parceiras, máquinas monitoradas, sensores ativos e alertas críticos. Abaixo dos indicadores fica o mapa do Brasil com os pinos coloridos e os cartões das empresas, trazendo o texto no plural correto e os selos de status alinhados pelo topo. Ao clicar em uma empresa, o sistema leva para a aba de Monitoramento em Tempo Real, onde é possível navegar de forma progressiva da empresa para as máquinas e setores, depois para os sensores e, por fim, para a tela direta de detalhe do sensor, contando também com um filtro rápido por status, um gráfico de histórico, um botão para simular falhas e outro para abrir uma Ordem de Serviço sem permitir chamados duplicados.
 
-## 2. Mapa & Clientes (Tela Inicial)
-- Painel com 4 indicadores principais: **Empresas Parceiras**, **Máquinas Monitoradas**, **Sensores Ativos** e **Alertas Críticos**.
-- Mapa do Brasil com pinos estilo Google Maps e cards de empresas abaixo com *badges* alinhados pelo topo e pluralização correta (`1 máquina monitorada` / `2 máquinas monitoradas`).
-
-## 3. Monitoramento em Tempo Real (Drill-down)
-- Navegação progressiva: **Empresa → Máquinas e Setores → Sensores → Detalhe do Sensor**.
-- Filtro rápido por **Status** (`Todos`, `Criticidade`, `Atenção`, `Normal`) e seletor de empresa.
-- Atualização inteligente no `setInterval` (atualiza apenas leitura, *badge* e gráfico Canvas no detalhe do sensor, sem reconstruir o DOM).
-- Botões para **Abrir Ordem de Serviço (OS)** (com prevenção de OS duplicada) e **Simular Falha / Normalizar Leitura**.
-
-## 4. Chamados (OS) — Quadro Kanban
-- Quadro estilo Monday.com com 3 colunas: **Aberta → Em Deslocamento → Resolvida**, exibindo rota e consumo estimado de combustível da frota.
-
-## 5. Logística & Distância
-- Cálculo de distância, tempo de viagem e consumo/custo de combustível (gasolina e etanol) saindo da **Rua Niterói, São Caetano do Sul - SP** com os dados do **Fiat Strada Endurance Cabine Plus 1.3 MT 2027**.
-
-## 6. Gestão de Empresas (CRUD) e Notion Sync
-- **CRUD completo** (criar, consultar, editar e excluir empresas) com validação de coordenadas do Brasil e persistência em `localStorage`.
-- **Notion Sync**: configuração de ID do Database e exportação em **CSV** e **JSON** compatíveis com o Notion.
+Para organizar o atendimento técnico, a aba de Chamados funciona como um quadro Kanban com três colunas — Aberta, Em Deslocamento e Resolvida — já mostrando a rota e o consumo estimado de combustível da frota. Na aba de Logística e Distância, o sistema calcula a distância, o tempo de viagem e o gasto com gasolina ou etanol saindo da Rua Niterói, em São Caetano do Sul, usando os dados do Fiat Strada Endurance Cabine Plus 1.3 MT 2027. Por fim, a aba de Empresas oferece um cadastro completo para criar, consultar, editar e excluir clientes com validação das coordenadas no Brasil, enquanto a aba Notion Sync permite salvar o ID do banco de dados no Notion e exportar todas as informações em CSV ou JSON.

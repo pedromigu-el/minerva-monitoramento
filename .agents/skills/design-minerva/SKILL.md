@@ -1,20 +1,5 @@
-# Design do Minerva
+O site do Minerva deve transmitir uma aparência clara, limpa e profissional, inspirada em plataformas modernas como Tractian e Monday.com, usando predominantemente o branco e o azul escuro, com todas as informações organizadas em abas. Os números das métricas, das leituras dos sensores e do relógio ao vivo devem permanecer alinhados sem tremer durante as atualizações, e os cartões devem responder suavemente ao passar o mouse, mantendo também o destaque de foco visível para facilitar a navegação pelo teclado.
 
-## Identidade Visual e Cores
-- O site do Minerva deve ter um aspecto claro, limpo e profissional (inspirado em plataformas como Tractian e Monday.com), predominantemente **branco** (`#ffffff` / `#f8fafc`) e **azul escuro** (`#0f2942` / `#1e3a8a`), com as informações divididas em abas.
-- Tipografia com `font-variant-numeric: tabular-nums` nas métricas, leituras de sensores e relógio ao vivo (`AO VIVO`) para evitar tremores durante atualizações em tempo real.
-- Micro-interações suaves no *hover* dos cards e contorno de foco visível (`:focus-visible`) para acessibilidade.
+Para indicar a saúde das máquinas, os sensores em estado normal aparecem na cor verde, os em ponto de atenção na cor amarela e os em criticidade na cor vermelha, sempre acompanhados de um alerta vermelho pulsante ao lado do sensor crítico para chamar atenção imediata de que há algo errado naquela máquina. Na tela de detalhe do sensor, deve existir um gráfico de histórico em tempo real mostrando a faixa segura e a linha do limite crítico, além de um sino de notificações no topo e alertas discretos na tela que nunca se acumulem demais.
 
-## Semáforo de Sensores e Alertas
-- **Verde**: estado normal.
-- **Amarelo**: ponto de atenção.
-- **Vermelho**: criticidade — em caso de criticidade, deve aparecer um alerta vermelho pulsante ao lado do sensor indicando que há falha naquela máquina.
-- **Gráfico e Notificações**: na tela de detalhe do sensor, exibir gráfico de histórico de leituras em tempo real (HTML5 Canvas) com faixa normal e linha crítica tracejada, além de notificações visuais (sino no topo com contador e no máximo 3 alertas *toast* simultâneos com `role="alert"`).
-
-## Mapa do Brasil e Pinos
-- Mapa focado no Brasil (abrindo no enquadramento Sudeste/Sul com zoom `6`), com altura otimizada (`380px` no desktop e `320px` no mobile).
-- **Pino da Minerva Matriz**: formato de gota estilo Google Maps em **azul (`#1e3a8a`)** com a letra **`M` em branco**.
-- **Pinos das Empresas Clientes**: formato de gota com a **inicial da empresa em branco** e a cor do pino refletindo a criticidade atual das máquinas (verde, amarelo ou vermelho), com `zIndexOffset: 1000` para pinos críticos ficarem sempre visíveis por cima.
-
-## Responsividade
-- Layout totalmente responsivo para desktop, tablet e mobile (`@media (max-width: 768px)`), sem quebras de texto, cortes em tabelas ou desalinhamento de cards e *badges*.
+Na tela inicial, o mapa deve focar diretamente no Brasil, abrindo já na região Sudeste e Sul para evitar que os pontos fiquem empilhados. A matriz da Minerva aparece com um pino no estilo Google Maps em azul com a letra M em branco, enquanto as empresas clientes usam o mesmo formato de pino com a inicial da empresa em branco e a cor de fundo variando conforme a criticidade atual de suas máquinas, garantindo que os pinos vermelhos críticos fiquem sempre por cima dos demais. Todo o visual precisa se adaptar perfeitamente tanto no computador quanto no celular, sem quebras de texto, cortes em tabelas ou desalinhamento nos cartões.

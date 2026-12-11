@@ -3,14 +3,6 @@ name: notion-minerva
 description: Define o que deve ser registrado no Notion pelo MCP do projeto Minerva.
 ---
 
-# Notion do Minerva
+A integração com o Notion pelo servidor MCP do projeto Minerva serve para manter toda a documentação organizada fora do código, devendo ser usada sempre que for necessário atualizar o andamento do trabalho. Nesse espaço, é preciso montar e manter atualizado o quadro de tarefas do projeto, além de registrar os requisitos levantados, as decisões técnicas tomadas e os erros que foram corrigidos durante o desenvolvimento.
 
-**Descrição:** Define o que deve ser registrado no Notion pelo MCP do projeto. Usar quando for atualizar a documentação ou as tarefas no Notion.
-
-## Passo a passo
-1. Montar e atualizar o quadro de tarefas do projeto.
-2. Registrar os requisitos, decisões tomadas e erros corrigidos durante o desenvolvimento.
-
-## Regras que não podem ser quebradas
-- Nunca publicar senhas reais, tokens ou chaves de acesso no repositório, no Notion, nos prints ou na apresentação.
-- Usar apenas dados fictícios para contas e empresas de demonstração.
+Como regra fundamental de segurança, nunca se deve publicar senhas reais, tokens ou chaves de acesso no repositório, no Notion, nos prints ou na apresentação, utilizando exclusivamente dados fictícios para as contas de acesso e empresas de demonstração.
