@@ -748,3 +748,146 @@ th {
   flex-wrap: wrap;
   margin-top: 14px;
 }
+
+/* Central de Notificações */
+.notif-wrapper {
+  position: relative;
+}
+
+.notif-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 340px;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(15, 41, 66, 0.22);
+  z-index: 2000;
+}
+
+.notif-dropdown.open {
+  display: block;
+}
+
+.notif-header {
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--blue-dark);
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border);
+}
+
+.notif-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.notif-item:last-child {
+  border-bottom: none;
+}
+
+.notif-item:hover {
+  background: #f8fafc;
+}
+
+.notif-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--blue-dark);
+}
+
+.notif-item-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.notif-empty {
+  padding: 16px 14px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Filtro rápido de status no mapa */
+.map-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.filter-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--blue-dark);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.filter-pill:hover {
+  background: var(--blue-light);
+  border-color: var(--blue-accent);
+}
+
+.filter-pill.active {
+  background: var(--blue-dark);
+  color: #ffffff;
+  border-color: var(--blue-dark);
+}
+
+@media (max-width: 768px) {
+  .notif-dropdown {
+    right: -40px;
+    width: min(320px, calc(100vw - 24px));
+  }
+}
+
+@media print {
+  .topbar,
+  .nav-tabs,
+  .toast-container,
+  .btn,
+  .tab-panel:not(.active) {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .container {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .card,
+  .kanban-col,
+  .kanban-item {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

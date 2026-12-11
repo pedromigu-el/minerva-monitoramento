@@ -24,22 +24,70 @@ document.getElementById('logout-btn').addEventListener('click', () => {
   window.location.href = 'index.html';
 });
 
-document.getElementById('notif-btn').addEventListener('click', () => {
-  for (const comp of getVisibleCompanies()) {
-    for (const maq of comp.machines) {
-      for (const sens of maq.sensors) {
-        if (getSensorStatus(sens) === 'critical') {
-          selectedCompanyId = comp.id;
-          selectedMachineId = maq.id;
-          selectedSensorId = sens.id;
-          switchTab('tab-monitor');
-          renderMonitor();
-          return;
+const notifBtn = document.getElementById('notif-btn');
+const notifDropdown = document.getElementById('notif-dropdown');
+
+function renderNotifDropdown() {
+  if (!notifDropdown) return;
+  const alerts = [];
+  getVisibleCompanies().forEach(comp => {
+    comp.machines.forEach(maq => {
+      maq.sensors.forEach(sens => {
+        const st = getSensorStatus(sens);
+        if (st === 'critical' || st === 'warning') {
+          alerts.push({ comp, maq, sens, st });
         }
-      }
-    }
+      });
+    });
+  });
+
+  alerts.sort((a, b) => (a.st === 'critical' ? 0 : 1) - (b.st === 'critical' ? 0 : 1));
+
+  if (alerts.length === 0) {
+    notifDropdown.innerHTML = `
+      <div class="notif-header">Alertas Ativos</div>
+      <div class="notif-empty">Todos os sensores operando normalmente.</div>
+    `;
+    return;
   }
-  showToast('Nenhum alerta crítico ativo no momento.');
+
+  notifDropdown.innerHTML = `
+    <div class="notif-header">Alertas Ativos (${alerts.length})</div>
+    ${alerts.map(({ comp, maq, sens, st }) => `
+      <button type="button" class="notif-item" role="menuitem" onclick="openSensorFromNotif('${comp.id}','${maq.id}','${sens.id}')">
+        <div class="notif-item-top">
+          <span>${comp.name}</span>
+          <span class="status-badge badge-${st}">${statusLabel(st)}</span>
+        </div>
+        <div class="notif-item-sub">${maq.name} &bull; ${sens.name} &bull; <strong>${formatSensorReading(sens)}</strong></div>
+      </button>
+    `).join('')}
+  `;
+}
+
+window.openSensorFromNotif = function(compId, maqId, sensId) {
+  if (notifDropdown) notifDropdown.classList.remove('open');
+  if (notifBtn) notifBtn.setAttribute('aria-expanded', 'false');
+  selectedCompanyId = compId;
+  selectedMachineId = maqId;
+  selectedSensorId = sensId;
+  switchTab('tab-monitor');
+  renderMonitor();
+};
+
+notifBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  const willOpen = !notifDropdown.classList.contains('open');
+  notifDropdown.classList.toggle('open', willOpen);
+  notifBtn.setAttribute('aria-expanded', String(willOpen));
+  if (willOpen) renderNotifDropdown();
+});
+
+document.addEventListener('click', e => {
+  if (notifDropdown && notifDropdown.classList.contains('open') && !e.target.closest('.notif-wrapper')) {
+    notifDropdown.classList.remove('open');
+    notifBtn.setAttribute('aria-expanded', 'false');
+  }
 });
 
 let companies = loadCompanies();
@@ -54,8 +102,10 @@ let selectedCompanyId = getVisibleCompanies()[0]?.id || null;
 let selectedMachineId = null;
 let selectedSensorId = null;
 let monitorStatusFilter = 'all';
+let mapStatusFilter = 'all';
 let map = null;
 let markersLayer = null;
+let routeLayer = null;
 let lastMapSignature = '';
 const TICKETS_KEY = 'minerva_tickets';
 
@@ -147,6 +197,9 @@ function updateStats() {
   document.getElementById('stat-sensors').textContent = sensorCount;
   document.getElementById('stat-critical').textContent = criticalCount;
   document.getElementById('notif-count').textContent = criticalCount;
+  if (notifDropdown && notifDropdown.classList.contains('open')) {
+    renderNotifDropdown();
+  }
 }
 
 // Pinos customizados estilo Google Maps
@@ -185,14 +238,64 @@ function initMap() {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
   markersLayer = L.layerGroup().addTo(map);
+  routeLayer = L.layerGroup().addTo(map);
   renderMapMarkers(false);
 }
+
+function drawLogisticsRoute(companyId, fuel = null) {
+  if (!routeLayer || !map) return;
+  routeLayer.clearLayers();
+  const comp = companies.find(c => c.id === companyId);
+  if (!comp) return;
+
+  const activeFuel = fuel || document.getElementById('log-fuel')?.value || 'gasoline';
+  const straightKm = haversineKm(MINERVA_HQ.lat, MINERVA_HQ.lng, comp.lat, comp.lng);
+  const roadKm = Math.max(5, straightKm * 1.22);
+  const isUrban = roadKm < 35;
+  const kmPerLiter = isUrban ? VEHICLE_SPECS.urban[activeFuel] : VEHICLE_SPECS.highway[activeFuel];
+  const litersOneWay = roadKm / kmPerLiter;
+  const fuelLabel = activeFuel === 'gasoline' ? 'Gasolina' : 'Etanol';
+
+  const line = L.polyline(
+    [[MINERVA_HQ.lat, MINERVA_HQ.lng], [comp.lat, comp.lng]],
+    { color: '#0f2942', weight: 3.5, opacity: 0.9, dashArray: '8, 8' }
+  ).addTo(routeLayer);
+
+  line.bindTooltip(
+    `<strong>Rota até ${comp.name}</strong><br/>${roadKm.toFixed(1)} km &bull; ${litersOneWay.toFixed(2)} L (${fuelLabel} — Strada 1.3)`,
+    { sticky: true }
+  );
+  return line;
+}
+
+window.viewRouteOnMap = function(companyId) {
+  const comp = companies.find(c => c.id === companyId);
+  if (!comp) return;
+  switchTab('tab-map');
+  const line = drawLogisticsRoute(companyId);
+  if (map) {
+    map.fitBounds([[MINERVA_HQ.lat, MINERVA_HQ.lng], [comp.lat, comp.lng]], { padding: [50, 50], maxZoom: 8 });
+    if (line) line.openTooltip();
+  }
+};
+
+document.querySelectorAll('#map-status-filters .filter-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    mapStatusFilter = btn.dataset.filter;
+    document.querySelectorAll('#map-status-filters .filter-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderMapMarkers(false);
+  });
+});
 
 function renderMapMarkers(shouldFit = false) {
   if (!markersLayer) return;
   markersLayer.clearLayers();
 
   const visible = getVisibleCompanies();
+  const filtered = mapStatusFilter === 'all'
+    ? visible
+    : visible.filter(c => getCompanyStatus(c) === mapStatusFilter);
   const boundsPoints = [[MINERVA_HQ.lat, MINERVA_HQ.lng]];
 
   // Marcador da Minerva Matriz
@@ -201,7 +304,7 @@ function renderMapMarkers(shouldFit = false) {
     .bindPopup(`<strong>${MINERVA_HQ.name}</strong><br/>${MINERVA_HQ.address}`);
 
   // Marcadores das empresas clientes coloridos por status
-  visible.forEach(comp => {
+  filtered.forEach(comp => {
     boundsPoints.push([comp.lat, comp.lng]);
     const st = getCompanyStatus(comp);
     const initial = comp.name.trim().charAt(0).toUpperCase();
@@ -211,9 +314,14 @@ function renderMapMarkers(shouldFit = false) {
       <strong>${comp.name}</strong><br/>
       ${comp.city}<br/>
       Status: <strong>${statusLabel(st)}</strong> &bull; Máquinas: ${comp.machines.length}<br/>
-      <button onclick="openCompanyMonitor('${comp.id}')" style="margin-top:6px;padding:4px 8px;cursor:pointer;">
-        Ver Máquinas
-      </button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+        <button onclick="openCompanyMonitor('${comp.id}')" style="padding:4px 8px;cursor:pointer;">
+          Ver Máquinas
+        </button>
+        <button onclick="viewRouteOnMap('${comp.id}')" style="padding:4px 8px;cursor:pointer;">
+          Ver rota no mapa
+        </button>
+      </div>
     `);
   });
 
@@ -225,21 +333,23 @@ function renderMapMarkers(shouldFit = false) {
 
   // Cards de empresas abaixo do mapa
   const container = document.getElementById('company-cards');
-  container.innerHTML = visible.map(c => {
-    const st = getCompanyStatus(c);
-    return `
-      <div class="company-card" onclick="openCompanyMonitor('${c.id}')">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;">
-          <h4 style="color: var(--blue-dark);">${c.name}</h4>
-          <span class="status-badge badge-${st}">${statusLabel(st)}</span>
-        </div>
-        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">${c.city}</div>
-        <div style="font-size: 0.85rem;">
-          <strong>${c.machines.length}</strong> ${c.machines.length === 1 ? 'máquina monitorada' : 'máquinas monitoradas'}
-        </div>
-      </div>
-    `;
-  }).join('');
+  container.innerHTML = filtered.length === 0
+    ? '<p style="color:var(--text-muted);font-size:0.9rem;">Nenhuma empresa encontrada com este status.</p>'
+    : filtered.map(c => {
+        const st = getCompanyStatus(c);
+        return `
+          <div class="company-card" onclick="openCompanyMonitor('${c.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;">
+              <h4 style="color: var(--blue-dark);">${c.name}</h4>
+              <span class="status-badge badge-${st}">${statusLabel(st)}</span>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">${c.city}</div>
+            <div style="font-size: 0.85rem;">
+              <strong>${c.machines.length}</strong> ${c.machines.length === 1 ? 'máquina monitorada' : 'máquinas monitoradas'}
+            </div>
+          </div>
+        `;
+      }).join('');
 }
 
 window.openCompanyMonitor = function(companyId) {
@@ -538,6 +648,7 @@ function calculateLogistics() {
       <div class="stat-sub">Somente ida: ${fmtBRL(costOneWay)}</div>
     </div>
   `;
+  drawLogisticsRoute(comp.id, fuel);
 }
 
 document.getElementById('log-company').addEventListener('change', calculateLogistics);

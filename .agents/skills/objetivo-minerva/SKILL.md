@@ -1,8 +1,3 @@
----
-name: objetivo-minerva
-description: Explica o sistema Minerva, os sensores monitorados e o cálculo de rota da Strada.
----
-
 O Minerva é o sistema web de uma startup brasileira que acompanha o monitoramento industrial com sensores simulados dos mais diversos tipos de maquinários, incluindo temperatura, posicionamento, NA, NF, indutivos, capacitivos, PNP e NPN. A plataforma é utilizada tanto por funcionários da própria Minerva quanto por funcionários das empresas clientes, exibindo em tempo real números simulados que permanecem sempre condizentes com a realidade da fábrica.
 
 Para manter a organização e a segurança dos dados, o sistema utiliza empresas fictícias com suas respectivas cidades, nomes das máquinas e setores onde cada uma fica instalada na planta. O acesso é separado por perfil, de modo que o funcionário da Minerva enxerga todas as empresas e abas do sistema, enquanto o funcionário de um cliente visualiza exclusivamente a própria empresa, sem jamais misturar dados entre clientes diferentes.
