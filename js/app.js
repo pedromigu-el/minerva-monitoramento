@@ -322,12 +322,14 @@ function renderMapMarkers(shouldFit = false) {
     let vLat = lat;
     let vLng = lng;
     const isNear = () => plottedPoints.some(([pLat, pLng]) => Math.hypot(vLat - pLat, vLng - pLng) < 0.25);
-    if (isNear()) {
+    let guard = 0;
+    while (isNear() && guard < 8) {
       const sign = offsetIndex % 2 === 0 ? 1 : -1;
       const step = Math.floor(offsetIndex / 2) + 1;
       vLat = lat + 0.18 * step * sign;
       vLng = lng - 0.22 * step * sign;
       offsetIndex++;
+      guard++;
     }
     plottedPoints.push([vLat, vLng]);
     return [vLat, vLng];
@@ -344,11 +346,11 @@ function renderMapMarkers(shouldFit = false) {
       <strong>${comp.name}</strong><br/>
       ${comp.city}<br/>
       Status: <strong>${statusLabel(st)}</strong> &bull; Máquinas: ${comp.machines.length}<br/>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-        <button onclick="openCompanyMonitor('${comp.id}')" style="padding:4px 8px;cursor:pointer;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn btn-primary btn-sm" style="width:auto;padding:4px 10px;font-size:0.76rem;" onclick="openCompanyMonitor('${comp.id}')">
           Ver Máquinas
         </button>
-        <button onclick="viewRouteOnMap('${comp.id}')" style="padding:4px 8px;cursor:pointer;">
+        <button class="btn btn-secondary btn-sm" style="padding:4px 10px;font-size:0.76rem;" onclick="viewRouteOnMap('${comp.id}')">
           Ver rota no mapa
         </button>
       </div>
@@ -375,7 +377,7 @@ function renderMapMarkers(shouldFit = false) {
             </div>
             <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">${c.city}</div>
             <div style="font-size: 0.85rem;">
-              <strong>${c.machines.length}</strong> ${c.machines.length === 1 ? 'máquina monitorada' : 'máquinas monitoradas'}
+              <strong class="mono-num">${c.machines.length}</strong> ${c.machines.length === 1 ? 'máquina monitorada' : 'máquinas monitoradas'}
             </div>
           </div>
         `;
@@ -528,12 +530,12 @@ function renderMonitor() {
             const st = getSensorStatus(s);
             return `
               <div class="sensor-card status-${st}" onclick="selectedSensorId='${s.id}';renderMonitor()">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
                   <strong>${s.name}</strong>
                   <span class="status-badge badge-${st}">${statusLabel(st)}</span>
                 </div>
                 <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Tipo: ${s.type}</div>
-                <div style="font-size:1.5rem;font-weight:700;color:var(--blue-dark);">${formatSensorReading(s)}</div>
+                <div class="sensor-reading" style="font-size:1.5rem;font-weight:700;color:var(--blue-dark);">${formatSensorReading(s)}</div>
                 ${st === 'critical' ? '<div class="critical-alert">Falha crítica — verificar máquina</div>' : ''}
               </div>
             `;
@@ -554,12 +556,12 @@ function renderMonitor() {
           const hasCrit = m.sensors.some(s => getSensorStatus(s) === 'critical');
           return `
             <div class="company-card" onclick="selectedMachineId='${m.id}';renderMonitor()">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <h4 style="color:var(--blue-dark);">${m.name}</h4>
                 ${hasCrit ? '<span class="status-badge badge-critical">Crítico</span>' : '<span class="status-badge badge-normal">Operando</span>'}
               </div>
               <div style="font-size:0.85rem;color:var(--text-muted);margin:6px 0;">Setor: ${m.sector}</div>
-              <div style="font-size:0.85rem;"><strong>${m.sensors.length}</strong> sensores ativos</div>
+              <div style="font-size:0.85rem;"><strong class="mono-num">${m.sensors.length}</strong> sensores ativos</div>
             </div>
           `;
         }).join('')}
@@ -660,22 +662,22 @@ function calculateLogistics() {
     <div class="stat-card stat-accent-navy">
       <div class="label">Distância Estimada (Ida)</div>
       <div class="value">${roadKm.toFixed(1)} km</div>
-      <div class="stat-sub">Ida e volta: ${(roadKm * 2).toFixed(1)} km</div>
+      <div class="stat-sub">Ida e volta: <span class="mono-num">${(roadKm * 2).toFixed(1)} km</span></div>
     </div>
     <div class="stat-card stat-accent-blue">
       <div class="label">Tempo Estimado (Ida)</div>
       <div class="value">${h}h ${m}min</div>
-      <div class="stat-sub">Trecho ${isUrban ? 'urbano' : 'rodoviário'} (${kmPerLiter.toFixed(2)} km/l)</div>
+      <div class="stat-sub">Trecho ${isUrban ? 'urbano' : 'rodoviário'} (<span class="mono-num">${kmPerLiter.toFixed(2)} km/l</span>)</div>
     </div>
     <div class="stat-card stat-accent-green">
       <div class="label">Consumo (${fuel === 'gasoline' ? 'Gasolina' : 'Etanol'})</div>
       <div class="value">${litersOneWay.toFixed(2)} L</div>
-      <div class="stat-sub">Ida e volta: ${litersRoundTrip.toFixed(2)} L</div>
+      <div class="stat-sub">Ida e volta: <span class="mono-num">${litersRoundTrip.toFixed(2)} L</span></div>
     </div>
     <div class="stat-card stat-accent-red">
       <div class="label">Custo Estimado (Ida e Volta)</div>
       <div class="value">${fmtBRL(costRoundTrip)}</div>
-      <div class="stat-sub">Somente ida: ${fmtBRL(costOneWay)}</div>
+      <div class="stat-sub">Somente ida: <span class="mono-num">${fmtBRL(costOneWay)}</span></div>
     </div>
   `;
   drawLogisticsRoute(comp.id, fuel);
@@ -839,7 +841,7 @@ function drawSensorChart(sensor) {
   }
 
   // Grade horizontal e rótulos do eixo Y
-  ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '11px "JetBrains Mono", "Inter", system-ui, sans-serif';
   ctx.fillStyle = '#64748b';
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1;
@@ -865,7 +867,7 @@ function drawSensorChart(sensor) {
   ctx.lineTo(w - padR, critY);
   ctx.stroke();
   ctx.fillStyle = '#dc2626';
-  ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+  ctx.font = 'bold 11px "Inter", "Segoe UI", system-ui, sans-serif';
   const critText = isDigital ? 'Falha (0)' : `Crítico: ${sensor.crit} ${sensor.unit}`;
   ctx.fillText(critText, padL + 6, Math.max(14, critY - 5));
   ctx.restore();
@@ -986,19 +988,23 @@ function renderTickets() {
   }
 
   if (board) {
-    const cols = ['Aberta', 'Em Deslocamento', 'Resolvida'];
-    board.innerHTML = cols.map(col => {
-      const items = tickets.filter(t => t.status === col);
+    const cols = [
+      { key: 'Aberta', cls: 'kanban-col-open' },
+      { key: 'Em Deslocamento', cls: 'kanban-col-transit' },
+      { key: 'Resolvida', cls: 'kanban-col-resolved' }
+    ];
+    board.innerHTML = cols.map(({ key, cls }) => {
+      const items = tickets.filter(t => t.status === key);
       return `
-        <div class="kanban-col">
-          <h4><span>${col}</span><span>${items.length}</span></h4>
+        <div class="kanban-col ${cls}">
+          <h4><span>${key}</span><span class="kanban-count">${items.length}</span></h4>
           ${items.length === 0 ? '<div style="color:var(--text-muted);font-size:0.82rem;">Nenhum chamado</div>' : items.map(t => `
             <div class="kanban-item">
-              <strong>${t.id} — ${t.company}</strong>
+              <strong><span class="mono-num">${t.id}</span> — ${t.company}</strong>
               <div style="color:var(--text-muted);margin:4px 0;">${t.machine} &bull; ${t.sensor}</div>
-              <div style="font-size:0.78rem;color:var(--blue-primary);margin-bottom:8px;">${t.route}</div>
-              ${!isClient && col === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Em Deslocamento')">Despachar Equipe</button>` : ''}
-              ${!isClient && col === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${t.id}','Resolvida')">Concluir OS</button>` : ''}
+              <div class="kanban-route" style="font-size:0.76rem;color:var(--blue-primary);margin-bottom:8px;">${t.route}</div>
+              ${!isClient && key === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Em Deslocamento')">Despachar Equipe</button>` : ''}
+              ${!isClient && key === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${t.id}','Resolvida')">Concluir OS</button>` : ''}
             </div>
           `).join('')}
         </div>
@@ -1010,10 +1016,10 @@ function renderTickets() {
     ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Nenhuma Ordem de Serviço aberta.</td></tr>'
     : tickets.map(t => `
       <tr>
-        <td><strong>${t.id}</strong></td>
+        <td class="mono-num"><strong>${t.id}</strong></td>
         <td>${t.company}<br/><small style="color:var(--text-muted);">${t.machine}</small></td>
         <td>${t.sensor}</td>
-        <td>${t.route}</td>
+        <td class="mono-num">${t.route}</td>
         <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : t.status === 'Em Deslocamento' ? 'badge-warning' : 'badge-normal'}">${t.status}</span></td>
         <td>${!isClient && t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Resolvida')">Resolver</button>` : '—'}</td>
       </tr>
