@@ -1070,3 +1070,5 @@ th {
     break-inside: avoid;
   }
 }
+
+#brazil-map .leaflet-tile-pane { filter: grayscale(75%) brightness(1.04) contrast(0.92); }

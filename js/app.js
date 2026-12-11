@@ -234,10 +234,7 @@ function initMap() {
     maxBounds: [[-34.5, -74.5], [5.5, -34.0]],
     maxBoundsViscosity: 1.0
   }).setView([-23.2, -46.8], 6);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap &copy; CARTO'
-  }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
   markersLayer = L.layerGroup().addTo(map);
   routeLayer = L.layerGroup().addTo(map);
   let lastZoomLow = map.getZoom() < 9;
