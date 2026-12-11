@@ -13,45 +13,69 @@
       <div class="brand-logo">M</div>
       <div>
         <strong>MINERVA</strong>
-        <div style="font-size: 0.78rem; color: #cbd5e1;">Monitoramento Industrial Inteligente</div>
+        <div style="font-size: 0.78rem; color: #cbd5e1;">Painel de Sensores e Manutenção</div>
       </div>
     </div>
     <div class="user-info">
-      <button id="notif-btn" class="btn btn-secondary btn-sm" title="Central de Notificações">
-        🔔 <span id="notif-count">0</span>
+      <span class="live-indicator" title="Leituras atualizadas automaticamente">
+        <span class="live-dot"></span>
+        <span>AO VIVO</span>
+        <span id="live-clock" style="opacity: 0.85;">--:--:--</span>
+      </span>
+      <button id="notif-btn" class="btn btn-secondary btn-sm" title="Ir para alerta crítico" aria-label="Ir para alerta crítico">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="notif-count">0</span>
       </button>
       <span id="role-badge" class="status-badge badge-normal">Minerva</span>
       <span id="user-greeting">Olá, Usuário</span>
-      <button id="logout-btn" class="btn btn-secondary btn-sm">Sair</button>
+      <button id="logout-btn" class="btn btn-secondary btn-sm" aria-label="Sair do sistema">Sair</button>
     </div>
   </header>
 
   <nav class="nav-tabs">
-    <button class="nav-tab active" data-tab="tab-map">🗺️ Mapa &amp; Clientes</button>
-    <button class="nav-tab" data-tab="tab-monitor">📡 Monitoramento em Tempo Real</button>
-    <button class="nav-tab" data-tab="tab-tickets">📋 Chamados (OS)</button>
-    <button class="nav-tab" data-tab="tab-logistics" id="nav-logistics">🚗 Logística &amp; Distância</button>
-    <button class="nav-tab" data-tab="tab-crud" id="nav-crud">⚙️ Gestão de Empresas (CRUD)</button>
-    <button class="nav-tab" data-tab="tab-notion" id="nav-notion">🔗 Notion Sync</button>
+    <button class="nav-tab active" data-tab="tab-map">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      <span>Mapa &amp; Clientes</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-monitor">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Monitoramento em Tempo Real</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-tickets">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+      <span>Chamados (OS)</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-logistics" id="nav-logistics">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <span>Logística &amp; Distância</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-crud" id="nav-crud">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+      <span>Empresas</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-notion" id="nav-notion">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Notion Sync</span>
+    </button>
   </nav>
 
   <main class="container">
     <!-- ABA 1: MAPA DO BRASIL & CLIENTES -->
     <section id="tab-map" class="tab-panel active">
       <div class="stats-grid">
-        <div class="stat-card">
+        <div class="stat-card stat-accent-navy">
           <div class="label">Empresas Parceiras</div>
           <div class="value" id="stat-companies">0</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-accent-blue">
           <div class="label">Máquinas Monitoradas</div>
           <div class="value" id="stat-machines">0</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-accent-green">
           <div class="label">Sensores Ativos</div>
           <div class="value" id="stat-sensors">0</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-accent-red">
           <div class="label">Alertas Críticos</div>
           <div class="value" id="stat-critical" style="color: var(--red);">0</div>
         </div>
@@ -60,10 +84,16 @@
       <div class="card">
         <div class="card-title">
           <span>Mapa de Clientes no Brasil</span>
-          <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted);">
-            Clique em um marcador ou empresa abaixo para ver máquinas e sensores
-          </span>
+          <div class="map-legend">
+            <span><i class="legend-dot dot-hq"></i> Matriz Minerva</span>
+            <span><i class="legend-dot dot-normal"></i> Normal</span>
+            <span><i class="legend-dot dot-warning"></i> Atenção</span>
+            <span><i class="legend-dot dot-critical"></i> Crítico</span>
+          </div>
         </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+          Selecione um pino no mapa ou um cliente abaixo para abrir as máquinas
+        </p>
         <div id="brazil-map"></div>
         <div id="company-cards" class="company-list-grid"></div>
       </div>
@@ -72,7 +102,24 @@
     <!-- ABA 2: MONITORAMENTO EM TEMPO REAL (DRILL-DOWN) -->
     <section id="tab-monitor" class="tab-panel">
       <div class="card">
-        <div id="monitor-breadcrumb" class="breadcrumb"></div>
+        <div class="monitor-toolbar">
+          <div id="monitor-breadcrumb" class="breadcrumb" style="margin-bottom: 0;"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <div class="quick-picker">
+              <label for="monitor-status-filter">Status:</label>
+              <select id="monitor-status-filter" aria-label="Filtrar por status">
+                <option value="all">Todos</option>
+                <option value="critical">Criticidade</option>
+                <option value="warning">Atenção</option>
+                <option value="normal">Normal</option>
+              </select>
+            </div>
+            <div id="monitor-company-picker" class="quick-picker">
+              <label for="monitor-company-select">Trocar empresa:</label>
+              <select id="monitor-company-select" aria-label="Selecionar empresa"></select>
+            </div>
+          </div>
+        </div>
         <div id="monitor-content"></div>
       </div>
     </section>
@@ -92,9 +139,9 @@
           Consumo rodoviário: 10,0–10,1 km/l (etanol) | 14,2–14,7 km/l (gasolina)
         </p>
 
-        <div class="grid-2" style="margin-bottom: 20px;">
+        <div class="grid-3" style="margin-bottom: 20px;">
           <div class="form-group">
-            <label for="log-company">Selecione a Empresa Cliente</label>
+            <label for="log-company">Empresa Cliente</label>
             <select id="log-company"></select>
           </div>
           <div class="form-group">
@@ -103,6 +150,10 @@
               <option value="gasoline">Gasolina</option>
               <option value="ethanol">Etanol</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label for="log-price">Preço do Litro (R$)</label>
+            <input type="number" step="0.01" min="1" id="log-price" value="6.19" />
           </div>
         </div>
 
@@ -117,7 +168,8 @@
           <div class="card-title">
             <span id="crud-form-title">Cadastrar Nova Empresa</span>
           </div>
-          <form id="crud-form">
+          <form id="crud-form" novalidate>
+            <div id="crud-error" class="error-msg"></div>
             <input type="hidden" id="crud-id" />
             <div class="form-group">
               <label for="crud-name">Nome da Empresa</label>
@@ -162,12 +214,13 @@
         </div>
       </div>
     </section>
+
     <!-- ABA 5: CHAMADOS (ORDENS DE SERVIÇO) -->
     <section id="tab-tickets" class="tab-panel">
       <div class="card">
         <div class="card-title">
-          <span>Quadro de Alinhamento &amp; Ordens de Serviço (Estilo Monday)</span>
-          <button class="btn btn-secondary btn-sm" onclick="clearResolvedTickets()">Limpar Resolvidos</button>
+          <span>Ordens de Serviço e Despacho de Campo</span>
+          <button id="clear-resolved-btn" class="btn btn-secondary btn-sm" onclick="clearResolvedTickets()">Limpar Resolvidos</button>
         </div>
         <div id="kanban-board" class="kanban-board"></div>
         <div style="overflow-x: auto;">

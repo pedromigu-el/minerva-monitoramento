@@ -13,11 +13,33 @@ if (isClient) {
   document.getElementById('nav-logistics').style.display = 'none';
   document.getElementById('nav-crud').style.display = 'none';
   document.getElementById('nav-notion').style.display = 'none';
+  const clearBtn = document.getElementById('clear-resolved-btn');
+  if (clearBtn) clearBtn.style.display = 'none';
+  const picker = document.getElementById('monitor-company-picker');
+  if (picker) picker.style.display = 'none';
 }
 
 document.getElementById('logout-btn').addEventListener('click', () => {
   localStorage.removeItem('minerva_session');
   window.location.href = 'index.html';
+});
+
+document.getElementById('notif-btn').addEventListener('click', () => {
+  for (const comp of getVisibleCompanies()) {
+    for (const maq of comp.machines) {
+      for (const sens of maq.sensors) {
+        if (getSensorStatus(sens) === 'critical') {
+          selectedCompanyId = comp.id;
+          selectedMachineId = maq.id;
+          selectedSensorId = sens.id;
+          switchTab('tab-monitor');
+          renderMonitor();
+          return;
+        }
+      }
+    }
+  }
+  showToast('Nenhum alerta crítico ativo no momento.');
 });
 
 let companies = loadCompanies();
@@ -27,19 +49,31 @@ function getVisibleCompanies() {
   }
   return companies;
 }
+
 let selectedCompanyId = getVisibleCompanies()[0]?.id || null;
 let selectedMachineId = null;
 let selectedSensorId = null;
+let monitorStatusFilter = 'all';
 let map = null;
 let markersLayer = null;
-let notifCount = 0;
+let lastMapSignature = '';
 const TICKETS_KEY = 'minerva_tickets';
 
 function loadTickets() {
-  return JSON.parse(localStorage.getItem(TICKETS_KEY) || '[]');
+  try {
+    return JSON.parse(localStorage.getItem(TICKETS_KEY) || '[]');
+  } catch {
+    return [];
+  }
 }
 function saveTickets(tickets) {
   localStorage.setItem(TICKETS_KEY, JSON.stringify(tickets));
+}
+
+function updateLiveClock() {
+  const el = document.getElementById('live-clock');
+  if (!el) return;
+  el.textContent = new Date().toLocaleTimeString('pt-BR');
 }
 
 // Navegação por abas
@@ -67,10 +101,29 @@ function getSensorStatus(sensor) {
   return 'normal';
 }
 
+function getCompanyStatus(company) {
+  let worst = 'normal';
+  for (const m of company.machines) {
+    for (const s of m.sensors) {
+      const st = getSensorStatus(s);
+      if (st === 'critical') return 'critical';
+      if (st === 'warning') worst = 'warning';
+    }
+  }
+  return worst;
+}
+
 function statusLabel(status) {
   if (status === 'critical') return 'Criticidade';
   if (status === 'warning') return 'Ponto de Atenção';
   return 'Normal';
+}
+
+function formatSensorReading(sensor) {
+  if (sensor.type.startsWith('NA') || sensor.type.startsWith('NF')) {
+    return sensor.value === 1 ? 'Normal (1)' : 'Falha (0)';
+  }
+  return `${sensor.value} ${sensor.unit}`;
 }
 
 // Atualizar estatísticas globais
@@ -89,55 +142,89 @@ function updateStats() {
     });
   });
 
-  document.getElementById('stat-companies').textContent = companies.length;
+  document.getElementById('stat-companies').textContent = getVisibleCompanies().length;
   document.getElementById('stat-machines').textContent = machineCount;
   document.getElementById('stat-sensors').textContent = sensorCount;
   document.getElementById('stat-critical').textContent = criticalCount;
+  document.getElementById('notif-count').textContent = criticalCount;
+}
+
+// Pinos customizados do mapa
+function createPinIcon(type, label = '') {
+  const size = type === 'hq' ? 30 : 26;
+  return L.divIcon({
+    className: 'custom-pin-wrapper',
+    html: `<div class="map-pin pin-${type}">${label}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2]
+  });
 }
 
 // Mapa do Brasil (Leaflet)
 function initMap() {
-  map = L.map('brazil-map').setView([-15.78, -47.92], 4);
+  map = L.map('brazil-map', {
+    minZoom: 3,
+    maxBounds: [[-60, -90], [15, -25]],
+    maxBoundsViscosity: 0.8
+  }).setView([-22.5, -46.5], 5);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
   markersLayer = L.layerGroup().addTo(map);
-  renderMapMarkers();
+  renderMapMarkers(true);
 }
 
-function renderMapMarkers() {
+function renderMapMarkers(shouldFit = false) {
   if (!markersLayer) return;
   markersLayer.clearLayers();
 
+  const visible = getVisibleCompanies();
+  const boundsPoints = [[MINERVA_HQ.lat, MINERVA_HQ.lng]];
+
   // Marcador da Minerva Matriz
-  L.marker([MINERVA_HQ.lat, MINERVA_HQ.lng])
+  L.marker([MINERVA_HQ.lat, MINERVA_HQ.lng], { icon: createPinIcon('hq', 'M') })
     .addTo(markersLayer)
     .bindPopup(`<strong>${MINERVA_HQ.name}</strong><br/>${MINERVA_HQ.address}`);
 
-  // Marcadores das empresas clientes
-  getVisibleCompanies().forEach(comp => {
-    const marker = L.marker([comp.lat, comp.lng]).addTo(markersLayer);
+  // Marcadores das empresas clientes coloridos por status
+  visible.forEach(comp => {
+    boundsPoints.push([comp.lat, comp.lng]);
+    const st = getCompanyStatus(comp);
+    const marker = L.marker([comp.lat, comp.lng], { icon: createPinIcon(st) }).addTo(markersLayer);
     marker.bindPopup(`
       <strong>${comp.name}</strong><br/>
       ${comp.city}<br/>
-      Máquinas: ${comp.machines.length}<br/>
+      Status: <strong>${statusLabel(st)}</strong> &bull; Máquinas: ${comp.machines.length}<br/>
       <button onclick="openCompanyMonitor('${comp.id}')" style="margin-top:6px;padding:4px 8px;cursor:pointer;">
         Ver Máquinas
       </button>
     `);
   });
 
+  if (shouldFit && boundsPoints.length > 0 && map) {
+    map.fitBounds(boundsPoints, { padding: [40, 40], maxZoom: 7 });
+  }
+
+  lastMapSignature = visible.map(c => `${c.id}:${getCompanyStatus(c)}`).join('|');
+
   // Cards de empresas abaixo do mapa
   const container = document.getElementById('company-cards');
-  container.innerHTML = getVisibleCompanies().map(c => `
-    <div class="company-card" onclick="openCompanyMonitor('${c.id}')">
-      <h4 style="color: var(--blue-dark); margin-bottom: 4px;">${c.name}</h4>
-      <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">📍 ${c.city}</div>
-      <div style="font-size: 0.85rem;">
-        <strong>${c.machines.length}</strong> máquina(s) monitorada(s)
+  container.innerHTML = visible.map(c => {
+    const st = getCompanyStatus(c);
+    return `
+      <div class="company-card" onclick="openCompanyMonitor('${c.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <h4 style="color: var(--blue-dark);">${c.name}</h4>
+          <span class="status-badge badge-${st}">${statusLabel(st)}</span>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">${c.city}</div>
+        <div style="font-size: 0.85rem;">
+          <strong>${c.machines.length}</strong> máquina(s) monitorada(s)
+        </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 window.openCompanyMonitor = function(companyId) {
@@ -148,13 +235,67 @@ window.openCompanyMonitor = function(companyId) {
   renderMonitor();
 };
 
+function renderMonitorCompanyPicker() {
+  const select = document.getElementById('monitor-company-select');
+  if (!select || isClient) return;
+  const visible = getVisibleCompanies();
+  select.innerHTML = visible.map(c => `<option value="${c.id}" ${c.id === selectedCompanyId ? 'selected' : ''}>${c.name}</option>`).join('');
+}
+
+const monitorSelectEl = document.getElementById('monitor-company-select');
+if (monitorSelectEl) {
+  monitorSelectEl.addEventListener('change', e => {
+    selectedCompanyId = e.target.value;
+    selectedMachineId = null;
+    selectedSensorId = null;
+    renderMonitor();
+  });
+}
+
+const monitorFilterEl = document.getElementById('monitor-status-filter');
+if (monitorFilterEl) {
+  monitorFilterEl.addEventListener('change', e => {
+    monitorStatusFilter = e.target.value;
+    renderMonitor();
+  });
+}
+
+// Simular falha ou normalizar sensor (controle para demonstração)
+window.toggleSimulateFault = function(compId, maqId, sensId) {
+  const comp = companies.find(c => c.id === compId);
+  const maq = comp?.machines.find(m => m.id === maqId);
+  const sens = maq?.sensors.find(s => s.id === sensId);
+  if (!comp || !maq || !sens) return;
+
+  if (!sens.history) sens.history = [sens.value];
+  const st = getSensorStatus(sens);
+  const isDigital = sens.type.startsWith('NA') || sens.type.startsWith('NF');
+
+  if (st === 'critical') {
+    sens.value = isDigital ? 1 : Number(((sens.min + sens.max) / 2).toFixed(1));
+    showToast(`Leitura normalizada em ${sens.name} (${maq.name}).`);
+  } else {
+    sens.value = isDigital ? 0 : Number((sens.crit + Math.max(2, (sens.crit - sens.max) * 0.5)).toFixed(1));
+    showToast(`CRÍTICO: ${sens.name} em ${maq.name} (${comp.name}) atingiu ${formatSensorReading(sens)}`);
+  }
+
+  sens.history.push(sens.value);
+  if (sens.history.length > 20) sens.history.shift();
+  updateStats();
+  renderMapMarkers(false);
+  renderMonitor();
+};
+
 // Drill-down de Monitoramento
 function renderMonitor() {
-  const company = companies.find(c => c.id === selectedCompanyId) || companies[0];
+  const visible = getVisibleCompanies();
+  const company = visible.find(c => c.id === selectedCompanyId) || visible[0];
   if (!company) {
     document.getElementById('monitor-content').innerHTML = '<p>Nenhuma empresa cadastrada.</p>';
     return;
   }
+  selectedCompanyId = company.id;
+  renderMonitorCompanyPicker();
 
   const bc = document.getElementById('monitor-breadcrumb');
   const content = document.getElementById('monitor-content');
@@ -165,6 +306,7 @@ function renderMonitor() {
     const sensor = machine?.sensors.find(s => s.id === selectedSensorId);
     if (sensor) {
       const st = getSensorStatus(sensor);
+      const isDigital = sensor.type.startsWith('NA') || sensor.type.startsWith('NF');
       bc.innerHTML = `
         <button onclick="selectedMachineId=null;selectedSensorId=null;renderMonitor()">${company.name}</button> /
         <button onclick="selectedSensorId=null;renderMonitor()">${machine.name}</button> /
@@ -173,7 +315,7 @@ function renderMonitor() {
       content.innerHTML = `
         <div class="card-title">
           <span>${sensor.name} (${sensor.type})</span>
-          <span class="status-badge badge-${st}">${statusLabel(st)}</span>
+          <span id="sensor-live-badge" class="status-badge badge-${st}">${statusLabel(st)}</span>
         </div>
         <p style="color: var(--text-muted); margin-bottom: 16px;">
           Empresa: <strong>${company.name}</strong> &bull; Setor: <strong>${machine.sector}</strong>
@@ -181,26 +323,32 @@ function renderMonitor() {
         <div class="stats-grid">
           <div class="stat-card">
             <div class="label">Leitura Atual (Tempo Real)</div>
-            <div class="value">${sensor.value} ${sensor.unit}</div>
+            <div id="sensor-live-value" class="value">${formatSensorReading(sensor)}</div>
           </div>
           <div class="stat-card">
             <div class="label">Faixa Normal</div>
-            <div class="value" style="font-size: 1.3rem;">${sensor.min} – ${sensor.max} ${sensor.unit}</div>
+            <div class="value" style="font-size: 1.3rem;">${isDigital ? 'Normal (1)' : `${sensor.min} – ${sensor.max} ${sensor.unit}`}</div>
           </div>
           <div class="stat-card">
             <div class="label">Limite Crítico</div>
-            <div class="value" style="font-size: 1.3rem; color: var(--red);">${sensor.crit} ${sensor.unit}</div>
+            <div class="value" style="font-size: 1.3rem; color: var(--red);">${isDigital ? 'Falha (0)' : `${sensor.crit} ${sensor.unit}`}</div>
           </div>
         </div>
-        ${st === 'critical' ? '<div class="critical-alert">⚠️ ALERTA CRÍTICO: Algo está errado nesta máquina! Verificar imediatamente.</div>' : ''}
-        <div style="margin-top: 14px;">
+        ${st === 'critical' ? '<div class="critical-alert">Leitura fora da faixa segura. Recomenda-se inspeção imediata ou abertura de OS.</div>' : ''}
+        <div class="sensor-actions">
           <button class="btn btn-danger btn-sm" onclick="openTicket('${company.id}','${machine.id}','${sensor.id}')">
-            📋 Abrir Ordem de Serviço (OS)
+            Abrir Ordem de Serviço (OS)
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleSimulateFault('${company.id}','${machine.id}','${sensor.id}')">
+            ${st === 'critical' ? 'Normalizar Leitura' : 'Simular Falha'}
           </button>
         </div>
         <div class="chart-box">
-          <strong style="color: var(--blue-dark); font-size: 0.92rem;">Histórico de Leituras (Tempo Real)</strong>
-          <canvas id="sensor-chart" width="600" height="180" style="width: 100%; height: 180px; margin-top: 10px;"></canvas>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="color: var(--blue-dark); font-size: 0.92rem;">Histórico de Leituras (Tempo Real)</strong>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Linha tracejada vermelha = limite crítico</span>
+          </div>
+          <canvas id="sensor-chart" width="680" height="210" style="width: 100%; height: 210px; margin-top: 10px;"></canvas>
         </div>
       `;
       drawSensorChart(sensor);
@@ -225,13 +373,13 @@ function renderMonitor() {
             const st = getSensorStatus(s);
             return `
               <div class="sensor-card status-${st}" onclick="selectedSensorId='${s.id}';renderMonitor()">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
                   <strong>${s.name}</strong>
                   <span class="status-badge badge-${st}">${statusLabel(st)}</span>
                 </div>
                 <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Tipo: ${s.type}</div>
-                <div style="font-size:1.5rem;font-weight:700;color:var(--blue-dark);">${s.value} ${s.unit}</div>
-                ${st === 'critical' ? '<div class="critical-alert">⚠️ Alerta vermelho: falha detectada!</div>' : ''}
+                <div style="font-size:1.5rem;font-weight:700;color:var(--blue-dark);">${formatSensorReading(s)}</div>
+                ${st === 'critical' ? '<div class="critical-alert">Falha crítica — verificar máquina</div>' : ''}
               </div>
             `;
           }).join('')}
@@ -251,9 +399,9 @@ function renderMonitor() {
           const hasCrit = m.sensors.some(s => getSensorStatus(s) === 'critical');
           return `
             <div class="company-card" onclick="selectedMachineId='${m.id}';renderMonitor()">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                 <h4 style="color:var(--blue-dark);">${m.name}</h4>
-                ${hasCrit ? '<span class="status-badge badge-critical">⚠️ Crítico</span>' : '<span class="status-badge badge-normal">Operando</span>'}
+                ${hasCrit ? '<span class="status-badge badge-critical">Crítico</span>' : '<span class="status-badge badge-normal">Operando</span>'}
               </div>
               <div style="font-size:0.85rem;color:var(--text-muted);margin:6px 0;">Setor: ${m.sector}</div>
               <div style="font-size:0.85rem;"><strong>${m.sensors.length}</strong> sensores ativos</div>
@@ -277,7 +425,7 @@ setInterval(() => {
           s.value = Number(Math.max(0, s.value + delta).toFixed(1));
           const newStatus = getSensorStatus(s);
           if (prevStatus !== 'critical' && newStatus === 'critical') {
-            showToast(`⚠️ CRÍTICO: ${s.name} em ${m.name} (${c.name}) atingiu ${s.value} ${s.unit}`);
+            showToast(`CRÍTICO: ${s.name} em ${m.name} (${c.name}) atingiu ${formatSensorReading(s)}`);
           }
         }
         s.history.push(s.value);
@@ -285,8 +433,30 @@ setInterval(() => {
       });
     });
   });
+  updateLiveClock();
   updateStats();
+
+  const currentSig = getVisibleCompanies().map(c => `${c.id}:${getCompanyStatus(c)}`).join('|');
+  if (currentSig !== lastMapSignature) {
+    renderMapMarkers(false);
+  }
+
   if (document.getElementById('tab-monitor').classList.contains('active')) {
+    const liveValEl = document.getElementById('sensor-live-value');
+    const liveBadgeEl = document.getElementById('sensor-live-badge');
+    if (selectedMachineId && selectedSensorId && liveValEl && liveBadgeEl) {
+      const comp = getVisibleCompanies().find(c => c.id === selectedCompanyId);
+      const maq = comp?.machines.find(m => m.id === selectedMachineId);
+      const sens = maq?.sensors.find(s => s.id === selectedSensorId);
+      if (sens) {
+        const st = getSensorStatus(sens);
+        liveValEl.textContent = formatSensorReading(sens);
+        liveBadgeEl.className = `status-badge badge-${st}`;
+        liveBadgeEl.textContent = statusLabel(st);
+        drawSensorChart(sens);
+        return;
+      }
+    }
     renderMonitor();
   }
 }, 2500);
@@ -311,11 +481,13 @@ function renderLogisticsOptions() {
 function calculateLogistics() {
   const compId = document.getElementById('log-company').value;
   const fuel = document.getElementById('log-fuel').value;
+  const priceInput = parseFloat(document.getElementById('log-price').value);
+  const pricePerLiter = isNaN(priceInput) || priceInput <= 0 ? (fuel === 'gasoline' ? 6.19 : 4.19) : priceInput;
   const comp = companies.find(c => c.id === compId);
   if (!comp) return;
 
   const straightKm = haversineKm(MINERVA_HQ.lat, MINERVA_HQ.lng, comp.lat, comp.lng);
-  const roadKm = Math.max(5, straightKm * 1.22); // Fator rodoviário aproximado
+  const roadKm = Math.max(5, straightKm * 1.22);
   const isUrban = roadKm < 35;
   const avgSpeed = isUrban ? 35 : 80;
   const hours = roadKm / avgSpeed;
@@ -323,32 +495,44 @@ function calculateLogistics() {
   const m = Math.round((hours - h) * 60);
 
   const kmPerLiter = isUrban ? VEHICLE_SPECS.urban[fuel] : VEHICLE_SPECS.highway[fuel];
-  const liters = roadKm / kmPerLiter;
+  const litersOneWay = roadKm / kmPerLiter;
+  const litersRoundTrip = litersOneWay * 2;
+  const costOneWay = litersOneWay * pricePerLiter;
+  const costRoundTrip = litersRoundTrip * pricePerLiter;
+  const fmtBRL = val => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
   document.getElementById('logistics-result').innerHTML = `
-    <div class="stat-card">
-      <div class="label">Distância Estimada (Carro)</div>
+    <div class="stat-card stat-accent-navy">
+      <div class="label">Distância Estimada (Ida)</div>
       <div class="value">${roadKm.toFixed(1)} km</div>
+      <div class="stat-sub">Ida e volta: ${(roadKm * 2).toFixed(1)} km</div>
     </div>
-    <div class="stat-card">
-      <div class="label">Tempo Estimado de Viagem</div>
+    <div class="stat-card stat-accent-blue">
+      <div class="label">Tempo Estimado (Ida)</div>
       <div class="value">${h}h ${m}min</div>
+      <div class="stat-sub">Trecho ${isUrban ? 'urbano' : 'rodoviário'} (${kmPerLiter.toFixed(2)} km/l)</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card stat-accent-green">
       <div class="label">Consumo (${fuel === 'gasoline' ? 'Gasolina' : 'Etanol'})</div>
-      <div class="value">${liters.toFixed(2)} L</div>
+      <div class="value">${litersOneWay.toFixed(2)} L</div>
+      <div class="stat-sub">Ida e volta: ${litersRoundTrip.toFixed(2)} L</div>
     </div>
-    <div class="stat-card">
-      <div class="label">Média Utilizada (${isUrban ? 'Urbano' : 'Rodoviário'})</div>
-      <div class="value">${kmPerLiter.toFixed(2)} km/l</div>
+    <div class="stat-card stat-accent-red">
+      <div class="label">Custo Estimado (Ida e Volta)</div>
+      <div class="value">${fmtBRL(costRoundTrip)}</div>
+      <div class="stat-sub">Somente ida: ${fmtBRL(costOneWay)}</div>
     </div>
   `;
 }
 
 document.getElementById('log-company').addEventListener('change', calculateLogistics);
-document.getElementById('log-fuel').addEventListener('change', calculateLogistics);
+document.getElementById('log-fuel').addEventListener('change', e => {
+  document.getElementById('log-price').value = e.target.value === 'gasoline' ? '6.19' : '4.19';
+  calculateLogistics();
+});
+document.getElementById('log-price').addEventListener('input', calculateLogistics);
 
-// CRUD de Empresas
+// CRUD de Empresas com validação clara
 function renderCrudTable() {
   const tbody = document.getElementById('crud-table-body');
   tbody.innerHTML = companies.map(c => `
@@ -357,8 +541,8 @@ function renderCrudTable() {
       <td>${c.city}</td>
       <td>${c.machines.length}</td>
       <td style="display:flex;gap:6px;">
-        <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">Editar</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">Excluir</button>
+        <button class="btn btn-secondary btn-sm" aria-label="Editar ${c.name}" onclick="editCompany('${c.id}')">Editar</button>
+        <button class="btn btn-danger btn-sm" aria-label="Excluir ${c.name}" onclick="deleteCompany('${c.id}')">Excluir</button>
       </td>
     </tr>
   `).join('');
@@ -366,11 +550,30 @@ function renderCrudTable() {
 
 document.getElementById('crud-form').addEventListener('submit', e => {
   e.preventDefault();
+  const errEl = document.getElementById('crud-error');
+  errEl.style.display = 'none';
+
   const id = document.getElementById('crud-id').value;
   const name = document.getElementById('crud-name').value.trim();
   const city = document.getElementById('crud-city').value.trim();
   const lat = parseFloat(document.getElementById('crud-lat').value);
   const lng = parseFloat(document.getElementById('crud-lng').value);
+
+  if (name.length < 3) {
+    errEl.textContent = 'Informe o nome da empresa com pelo menos 3 caracteres.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (city.length < 3) {
+    errEl.textContent = 'Informe a cidade e o estado (ex.: Joinville - SC).';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (isNaN(lat) || lat < -35 || lat > 6 || isNaN(lng) || lng < -75 || lng > -32) {
+    errEl.textContent = 'Coordenadas inválidas para o Brasil. Use valores como Latitude -23.55 e Longitude -46.63.';
+    errEl.style.display = 'block';
+    return;
+  }
 
   if (id) {
     const comp = companies.find(c => c.id === id);
@@ -380,6 +583,7 @@ document.getElementById('crud-form').addEventListener('submit', e => {
       comp.lat = lat;
       comp.lng = lng;
     }
+    showToast(`Empresa "${name}" atualizada.`);
   } else {
     companies.push({
       id: 'comp-' + Date.now(),
@@ -398,16 +602,18 @@ document.getElementById('crud-form').addEventListener('submit', e => {
         }
       ]
     });
+    showToast(`Empresa "${name}" cadastrada.`);
   }
 
   saveCompanies(companies);
   resetCrudForm();
-  refreshAll();
+  refreshAll(true);
 });
 
 window.editCompany = function(id) {
   const comp = companies.find(c => c.id === id);
   if (!comp) return;
+  document.getElementById('crud-error').style.display = 'none';
   document.getElementById('crud-id').value = comp.id;
   document.getElementById('crud-name').value = comp.name;
   document.getElementById('crud-city').value = comp.city;
@@ -419,30 +625,33 @@ window.editCompany = function(id) {
 
 window.deleteCompany = function(id) {
   if (!confirm('Deseja realmente excluir esta empresa?')) return;
+  const comp = companies.find(c => c.id === id);
   companies = companies.filter(c => c.id !== id);
   saveCompanies(companies);
-  refreshAll();
+  if (comp) showToast(`Empresa "${comp.name}" excluída.`);
+  refreshAll(true);
 };
 
 function resetCrudForm() {
   document.getElementById('crud-form').reset();
   document.getElementById('crud-id').value = '';
+  document.getElementById('crud-error').style.display = 'none';
   document.getElementById('crud-form-title').textContent = 'Cadastrar Nova Empresa';
   document.getElementById('crud-cancel').style.display = 'none';
 }
 
 document.getElementById('crud-cancel').addEventListener('click', resetCrudForm);
 
-function refreshAll() {
+function refreshAll(fitMap = false) {
   updateStats();
-  renderMapMarkers();
+  renderMapMarkers(fitMap);
   renderMonitor();
   renderLogisticsOptions();
   renderCrudTable();
   renderTickets();
 }
 
-// Gráfico Canvas puro para histórico do sensor
+// Gráfico Canvas industrial com faixa normal, limite crítico tracejado e ponto atual
 function drawSensorChart(sensor) {
   const canvas = document.getElementById('sensor-chart');
   if (!canvas) return;
@@ -452,36 +661,114 @@ function drawSensorChart(sensor) {
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  const minVal = Math.min(...data, sensor.min);
-  const maxVal = Math.max(...data, sensor.crit);
-  const range = maxVal - minVal || 1;
+  const isDigital = sensor.type.startsWith('NA') || sensor.type.startsWith('NF');
+  const padL = 54;
+  const padR = 24;
+  const padT = 18;
+  const padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
 
+  const minVal = isDigital ? -0.2 : Math.min(...data, sensor.min) * 0.92;
+  const maxVal = isDigital ? 1.25 : Math.max(...data, sensor.crit) * 1.06;
+  const range = maxVal - minVal || 1;
+  const yOf = val => padT + plotH - ((val - minVal) / range) * plotH;
+
+  // Faixa normal sombreada (verde suave)
+  if (!isDigital) {
+    const yTop = yOf(sensor.max);
+    const yBot = yOf(sensor.min);
+    ctx.fillStyle = 'rgba(22, 163, 74, 0.08)';
+    ctx.fillRect(padL, yTop, plotW, Math.max(2, yBot - yTop));
+  }
+
+  // Grade horizontal e rótulos do eixo Y
+  ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = '#64748b';
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1;
+  const ticks = isDigital ? [0, 1] : [minVal, (minVal + maxVal) / 2, maxVal];
+  ticks.forEach(t => {
+    const y = yOf(t);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    const label = isDigital ? (t === 1 ? 'Normal' : 'Falha') : `${t.toFixed(0)} ${sensor.unit}`;
+    ctx.fillText(label, 6, y + 4);
+  });
+
+  // Linha vermelha tracejada do limite crítico
+  const critY = yOf(isDigital ? 0 : sensor.crit);
+  ctx.save();
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
   ctx.beginPath();
-  ctx.moveTo(0, h - 20);
-  ctx.lineTo(w, h - 20);
+  ctx.moveTo(padL, critY);
+  ctx.lineTo(w - padR, critY);
+  ctx.stroke();
+  ctx.fillStyle = '#dc2626';
+  ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+  const critText = isDigital ? 'Falha (0)' : `Crítico: ${sensor.crit} ${sensor.unit}`;
+  ctx.fillText(critText, padL + 6, Math.max(14, critY - 5));
+  ctx.restore();
+
+  // Cor principal conforme status atual
+  const st = getSensorStatus(sensor);
+  const lineColor = st === 'critical' ? '#dc2626' : st === 'warning' ? '#ca8a04' : '#1e3a8a';
+  const fillTop = st === 'critical' ? 'rgba(220, 38, 38, 0.18)' : st === 'warning' ? 'rgba(202, 138, 4, 0.18)' : 'rgba(30, 58, 138, 0.16)';
+
+  const points = data.map((val, i) => ({
+    x: padL + (data.length === 1 ? plotW / 2 : (i / (data.length - 1)) * plotW),
+    y: yOf(val)
+  }));
+
+  // Área preenchida abaixo da curva
+  if (points.length > 1) {
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, fillTop);
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, padT + plotH);
+    points.forEach(pt => ctx.lineTo(pt.x, pt.y));
+    ctx.lineTo(points[points.length - 1].x, padT + plotH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Linha da série
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  points.forEach((pt, i) => {
+    if (i === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  });
   ctx.stroke();
 
-  ctx.strokeStyle = '#1e3a8a';
-  ctx.lineWidth = 2.5;
+  // Ponto destacado da leitura atual
+  const last = points[points.length - 1];
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  data.forEach((val, i) => {
-    const x = (i / Math.max(1, data.length - 1)) * (w - 20) + 10;
-    const y = h - 20 - ((val - minVal) / range) * (h - 40);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
+  ctx.arc(last.x, last.y, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 }
 
-// Notificações
+// Notificações (máximo 3 simultâneas)
 function showToast(msg) {
-  notifCount++;
-  document.getElementById('notif-count').textContent = notifCount;
   const container = document.getElementById('toast-container');
+  while (container.children.length >= 3) {
+    container.firstElementChild.remove();
+  }
   const toast = document.createElement('div');
   toast.className = 'toast';
+  toast.setAttribute('role', 'alert');
   toast.textContent = msg;
   container.appendChild(toast);
   setTimeout(() => toast.remove(), 5000);
@@ -494,16 +781,23 @@ window.openTicket = function(compId, maqId, sensId) {
   const sens = maq?.sensors.find(s => s.id === sensId);
   if (!comp || !maq || !sens) return;
 
+  const tickets = loadTickets();
+  const duplicate = tickets.find(t => t.company === comp.name && t.machine === maq.name && t.status !== 'Resolvida');
+  if (duplicate) {
+    showToast(`Já existe uma OS aberta (${duplicate.id}) para ${maq.name}.`);
+    switchTab('tab-tickets');
+    return;
+  }
+
   const roadKm = Math.max(5, haversineKm(MINERVA_HQ.lat, MINERVA_HQ.lng, comp.lat, comp.lng) * 1.22);
   const kmPerL = roadKm < 35 ? VEHICLE_SPECS.urban.gasoline : VEHICLE_SPECS.highway.gasoline;
   const liters = (roadKm / kmPerL).toFixed(2);
 
-  const tickets = loadTickets();
   tickets.unshift({
     id: 'OS-' + String(Date.now()).slice(-4),
     company: comp.name,
     machine: maq.name,
-    sensor: `${sens.name} (${sens.value} ${sens.unit})`,
+    sensor: `${sens.name} (${formatSensorReading(sens)})`,
     route: `${roadKm.toFixed(1)} km | ${liters} L Gasolina`,
     status: 'Aberta'
   });
@@ -529,7 +823,11 @@ function renderTickets() {
   const tbody = document.getElementById('tickets-table-body');
   const board = document.getElementById('kanban-board');
   if (!tbody) return;
-  const tickets = loadTickets();
+  let tickets = loadTickets();
+  if (isClient) {
+    const visibleNames = getVisibleCompanies().map(c => c.name);
+    tickets = tickets.filter(t => visibleNames.includes(t.company));
+  }
 
   if (board) {
     const cols = ['Aberta', 'Em Deslocamento', 'Resolvida'];
@@ -542,9 +840,9 @@ function renderTickets() {
             <div class="kanban-item">
               <strong>${t.id} — ${t.company}</strong>
               <div style="color:var(--text-muted);margin:4px 0;">${t.machine} &bull; ${t.sensor}</div>
-              <div style="font-size:0.78rem;color:var(--blue-primary);margin-bottom:8px;">🚗 ${t.route}</div>
-              ${col === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Em Deslocamento')">Despachar Equipe</button>` : ''}
-              ${col === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${t.id}','Resolvida')">Concluir OS</button>` : ''}
+              <div style="font-size:0.78rem;color:var(--blue-primary);margin-bottom:8px;">${t.route}</div>
+              ${!isClient && col === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Em Deslocamento')">Despachar Equipe</button>` : ''}
+              ${!isClient && col === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${t.id}','Resolvida')">Concluir OS</button>` : ''}
             </div>
           `).join('')}
         </div>
@@ -561,7 +859,7 @@ function renderTickets() {
         <td>${t.sensor}</td>
         <td>${t.route}</td>
         <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : t.status === 'Em Deslocamento' ? 'badge-warning' : 'badge-normal'}">${t.status}</span></td>
-        <td>${t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Resolvida')">Resolver</button>` : '—'}</td>
+        <td>${!isClient && t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Resolvida')">Resolver</button>` : '—'}</td>
       </tr>
     `).join('');
 }
@@ -593,5 +891,6 @@ window.exportNotionJSON = function() {
 };
 
 // Inicialização
+updateLiveClock();
 initMap();
-refreshAll();
+refreshAll(true);

@@ -1,19 +1,56 @@
 # Minerva — Monitoramento Industrial & Inteligência de Sensores
 
-Plataforma web para acompanhamento em tempo real de sensores industriais simulados (Temperatura, Posicionamento, NA, NF, Indutivo, Capacitivo, PNP e NPN) em empresas clientes pelo Brasil, com cálculo logístico a partir da matriz da Minerva em **São Caetano do Sul (Rua Niterói)**.
+![Status](https://img.shields.io/badge/Status-Online-16a34a?style=flat-square)
+![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Ativo-1e3a8a?style=flat-square)
+![Stack](https://img.shields.io/badge/Stack-HTML%20%7C%20CSS%20%7C%20JS-0f2942?style=flat-square)
 
-## Funcionalidades
+Plataforma web para acompanhamento em tempo real de sensores industriais simulados (**Temperatura, Posicionamento, NA, NF, Indutivo, Capacitivo, PNP e NPN**) em empresas clientes pelo Brasil, com cálculo logístico a partir da matriz da Minerva em **São Caetano do Sul (Rua Niterói)**.
 
-- **Autenticação (`index.html`)**: Tela de Login e Cadastro (Nome completo, E-mail, Senha e Confirmação de senha) com validação e redirecionamento.
-- **Mapa do Brasil & Clientes**: Visualização geográfica das empresas parceiras com contagem de parceiros, máquinas e alertas.
-- **Monitoramento em Tempo Real (Drill-down)**: Navegação progressiva de **Empresa → Máquinas e Setores → Sensores → Detalhe do Sensor**, com atualização simulada em tempo real e semáforo de status:
-  - 🟢 **Verde**: Estado normal
-  - 🟡 **Amarelo**: Ponto de atenção
-  - 🔴 **Vermelho**: Criticidade (com alerta visual pulsante ao lado do sensor)
-- **Logística & Distância**: Cálculo de distância, tempo estimado de viagem e consumo de combustível (gasolina e etanol) saindo da Rua Niterói, São Caetano do Sul - SP, utilizando os dados do **Fiat Strada Endurance Cabine Plus 1.3 MT 2027**:
-  - Urbano: 9,1–9,3 km/l (etanol) | 13,0–13,1 km/l (gasolina)
-  - Rodoviário: 10,0–10,1 km/l (etanol) | 14,2–14,7 km/l (gasolina)
-- **Gestão (CRUD)**: Criação, consulta, edição e exclusão de empresas clientes persistidas no navegador (`localStorage`), pronto para integração futura com banco de dados no Notion via backend/API.
+🔗 **Acesse agora:** [pedromigu-el.github.io/minerva-monitoramento](https://pedromigu-el.github.io/minerva-monitoramento/)  
+📦 **Repositório:** [github.com/pedromigu-el/minerva-monitoramento](https://github.com/pedromigu-el/minerva-monitoramento)
 
-Repositório GitHub: https://github.com/pedromigu-el/minerva-monitoramento
-Site (GitHub Pages): https://pedromigu-el.github.io/minerva-monitoramento/
+---
+
+## Principais Funcionalidades
+
+| Módulo | Descrição |
+| :--- | :--- |
+| **Autenticação & RBAC** | Login e Cadastro (`index.html`) com validação e perfis **Minerva (Admin)** e **Cliente**. |
+| **Mapa do Brasil** | Visualização geográfica das empresas parceiras com pinos coloridos por status e contagem de KPIs. |
+| **Monitoramento (Drill-down)** | Navegação **Empresa → Máquinas/Setores → Sensores → Detalhe** com gráfico Canvas em tempo real. |
+| **Semáforo de Sensores** | 🟢 **Normal** &bull; 🟡 **Ponto de Atenção** &bull; 🔴 **Criticidade** (com alerta pulsante e notificação *toast*). |
+| **Chamados (OS) & Kanban** | Abertura de Ordens de Serviço com quadro **Aberta → Em Deslocamento → Resolvida** e cálculo de rota. |
+| **Logística & Distância** | Distância, tempo estimado e consumo de combustível saindo da Rua Niterói, São Caetano do Sul - SP. |
+| **Gestão (CRUD) & Notion** | Criar, consultar, editar e excluir empresas no `localStorage` + exportação CSV/JSON na aba **Notion Sync**. |
+
+---
+
+## Veículo Padrão da Frota (Cálculo Logístico)
+
+**Fiat Strada Endurance Cabine Plus 1.3 MT 2027**
+- **Consumo urbano:** `9,1–9,3 km/l` (etanol) | `13,0–13,1 km/l` (gasolina)
+- **Consumo rodoviário:** `10,0–10,1 km/l` (etanol) | `14,2–14,7 km/l` (gasolina)
+
+---
+
+## Acesso Rápido (Dados Fictícios)
+
+- **Minerva (Admin):** `admin@minerva.com.br` / `123456`
+- **Cliente (Demo):** `cliente@metalurgica.com.br` / `123456`
+
+---
+
+## Estrutura do Projeto
+
+```text
+Minerva/
+├── index.html          # Login e Cadastro (RBAC)
+├── dashboard.html      # Painel principal com 6 abas
+├── css/
+│   └── styles.css      # Identidade visual (branco e azul escuro) + responsivo
+├── js/
+│   ├── auth.js         # Validação de login, cadastro e sessão
+│   ├── data.js         # Empresas fictícias, sensores e specs do veículo
+│   └── app.js          # Mapa, drill-down, Canvas, Kanban OS, logística e CRUD
+└── README.md
+```

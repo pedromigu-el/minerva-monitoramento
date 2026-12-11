@@ -2,16 +2,20 @@ const USERS_KEY = 'minerva_users';
 const SESSION_KEY = 'minerva_session';
 
 function getUsers() {
-  const raw = localStorage.getItem(USERS_KEY);
-  if (!raw) {
-    const defaultUsers = [
-      { name: 'Administrador Minerva', email: 'admin@minerva.com.br', password: '123456', role: 'minerva', companyId: null },
-      { name: 'Operador Metalúrgica', email: 'cliente@metalurgica.com.br', password: '123456', role: 'client', companyId: 'comp-1' }
-    ];
-    localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
-    return defaultUsers;
+  try {
+    const raw = localStorage.getItem(USERS_KEY);
+    if (!raw) {
+      const defaultUsers = [
+        { name: 'Administrador Minerva', email: 'admin@minerva.com.br', password: '123456', role: 'minerva', companyId: null },
+        { name: 'Operador Metalúrgica', email: 'cliente@metalurgica.com.br', password: '123456', role: 'client', companyId: 'comp-1' }
+      ];
+      localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
+      return defaultUsers;
+    }
+    return JSON.parse(raw);
+  } catch {
+    return [];
   }
-  return JSON.parse(raw);
 }
 
 // Mostrar seletor de empresa quando perfil for Cliente
