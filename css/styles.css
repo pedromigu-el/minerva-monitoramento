@@ -797,6 +797,12 @@ th {
   animation: live-pulse 1.8s infinite;
 }
 
+.live-dot.paused {
+  background: #94a3b8;
+  box-shadow: none;
+  animation: none;
+}
+
 @keyframes live-pulse {
   0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
   70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
@@ -1049,6 +1055,7 @@ th {
   .topbar,
   .nav-tabs,
   .toast-container,
+  .tickets-toolbar,
   .btn,
   .tab-panel:not(.active) {
     display: none !important;
@@ -1072,3 +1079,241 @@ th {
 }
 
 #brazil-map .leaflet-tile-pane { filter: grayscale(75%) brightness(1.04) contrast(0.92); }
+
+/* Barra de Saúde da Operação */
+.health-strip {
+  background: var(--bg-card);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 13px 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.health-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.health-strip-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--blue-dark);
+  letter-spacing: 0.2px;
+}
+
+.health-strip-metrics {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.health-track {
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  display: flex;
+  margin-top: 8px;
+}
+
+.health-seg {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.seg-normal { background: var(--green); }
+.seg-warning { background: var(--yellow); }
+.seg-critical { background: var(--red); }
+
+/* Metadados extras nos cards de empresa */
+.company-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.company-metrics {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.route-chip-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--blue-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.route-chip-btn:hover {
+  background: var(--blue-light);
+  border-color: var(--blue-accent);
+}
+
+/* Busca compacta, resumo da planta e log de eventos críticos */
+.compact-search {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.84rem;
+  color: var(--text-main);
+  background: #ffffff;
+  min-width: 230px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.compact-search:focus {
+  border-color: var(--blue-accent);
+}
+
+.tickets-toolbar {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plant-summary-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.plant-summary-items {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.critical-events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.critical-event-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #fee2e2;
+  border-left: 3px solid var(--red);
+  background: #fffafa;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--text-main);
+  transition: background-color 0.15s ease;
+}
+
+.critical-event-item:hover {
+  background: #fef2f2;
+}
+
+/* Comparador Gasolina x Etanol e estatísticas do gráfico */
+.fuel-comparator {
+  margin-top: 6px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.fuel-comp-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  color: var(--blue-dark);
+}
+
+.fuel-comp-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.fuel-comp-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.fuel-option-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.fuel-option-card.winner {
+  border-color: var(--green);
+  border-left: 4px solid var(--green);
+  background: linear-gradient(90deg, rgba(22, 163, 74, 0.05) 0%, #ffffff 48%);
+}
+
+.chart-stats-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .compact-search {
+    width: 100%;
+    min-width: 0;
+  }
+  .quick-picker {
+    width: 100%;
+  }
+  .quick-picker select {
+    flex: 1;
+  }
+}

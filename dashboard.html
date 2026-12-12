@@ -20,11 +20,12 @@
       </div>
     </div>
     <div class="user-info">
-      <span class="live-indicator" title="Leituras atualizadas automaticamente">
-        <span class="live-dot"></span>
-        <span>AO VIVO</span>
+      <span class="live-indicator" id="live-indicator" title="Leituras atualizadas automaticamente">
+        <span class="live-dot" id="live-dot"></span>
+        <span id="live-label">AO VIVO</span>
         <span id="live-clock" style="opacity: 0.85;">--:--:--</span>
       </span>
+      <button id="sim-toggle-btn" type="button" class="btn btn-secondary btn-sm" title="Pausar ou retomar atualização automática" aria-label="Pausar simulação">Pausar</button>
       <div class="notif-wrapper">
         <button id="notif-btn" class="btn btn-secondary btn-sm" title="Central de notificações" aria-label="Central de notificações" aria-haspopup="true" aria-expanded="false">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -107,6 +108,14 @@
         </div>
       </div>
 
+      <div id="health-bar-card" class="health-strip" aria-label="Saúde operacional dos sensores">
+        <div class="health-strip-top">
+          <span class="health-strip-title">Saúde da Operação (Sensores Visíveis)</span>
+          <div id="health-strip-legend" class="health-strip-metrics"></div>
+        </div>
+        <div id="health-strip-track" class="health-track"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">
           <span>Mapa de Clientes no Brasil</span>
@@ -136,7 +145,10 @@
       <div class="card">
         <div class="monitor-toolbar">
           <div id="monitor-breadcrumb" class="breadcrumb" style="margin-bottom: 0;"></div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <div class="quick-picker">
+              <input type="search" id="monitor-search" class="compact-search" placeholder="Buscar máquina, setor ou sensor..." aria-label="Buscar máquina, setor ou tipo de sensor" />
+            </div>
             <div class="quick-picker">
               <label for="monitor-status-filter">Status:</label>
               <select id="monitor-status-filter" aria-label="Filtrar por status">
@@ -152,7 +164,16 @@
             </div>
           </div>
         </div>
+        <div id="plant-summary-strip" class="plant-summary-strip"></div>
         <div id="monitor-content"></div>
+      </div>
+
+      <div id="critical-events-card" class="card critical-log-card">
+        <div class="card-title" style="margin-bottom: 10px; font-size: 0.98rem;">
+          <span>Log dos Últimos 5 Eventos Críticos</span>
+          <span id="critical-log-count" class="status-badge badge-normal">0 registros</span>
+        </div>
+        <div id="critical-events-list" class="critical-events-list"></div>
       </div>
     </section>
 
@@ -190,6 +211,27 @@
         </div>
 
         <div id="logistics-result" class="stats-grid"></div>
+
+        <div class="fuel-comparator">
+          <div class="fuel-comp-header">
+            <div>
+              <strong>Comparador Gasolina &times; Etanol (Ida e Volta)</strong>
+              <div class="fuel-comp-sub">Simulação lado a lado na Fiat Strada Endurance 1.3 MT 2027</div>
+            </div>
+            <span id="fuel-comp-winner" class="status-badge badge-normal">—</span>
+          </div>
+          <div class="fuel-comp-inputs">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="comp-gas-price">Gasolina (R$/litro)</label>
+              <input type="number" step="0.01" min="0.5" id="comp-gas-price" value="6.19" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="comp-eth-price">Etanol (R$/litro)</label>
+              <input type="number" step="0.01" min="0.5" id="comp-eth-price" value="4.19" />
+            </div>
+          </div>
+          <div id="fuel-comp-cards" class="grid-2" style="margin-top: 14px;"></div>
+        </div>
       </div>
     </section>
 
@@ -229,7 +271,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Empresas Cadastradas</div>
+          <div class="card-title">
+            <span>Empresas Cadastradas</span>
+            <button type="button" id="restore-demo-btn" class="btn btn-secondary btn-sm" onclick="restoreDemoData()">Restaurar Dados Demo</button>
+          </div>
           <div style="overflow-x: auto;">
             <table>
               <thead>
@@ -256,6 +301,9 @@
             <button id="print-tickets-btn" class="btn btn-primary btn-sm" style="width:auto;" onclick="window.print()">Imprimir Relatório (OS)</button>
             <button id="clear-resolved-btn" class="btn btn-secondary btn-sm" onclick="clearResolvedTickets()">Limpar Resolvidos</button>
           </div>
+        </div>
+        <div class="tickets-toolbar">
+          <input type="search" id="tickets-search" class="compact-search" placeholder="Buscar por OS #, empresa ou máquina..." aria-label="Buscar ordens de serviço por código, empresa ou máquina" />
         </div>
         <div id="kanban-board" class="kanban-board"></div>
         <div style="overflow-x: auto;">
