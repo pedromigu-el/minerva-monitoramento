@@ -5,22 +5,23 @@ function getUsers() {
   const raw = localStorage.getItem(USERS_KEY);
   if (!raw) {
     const defaultUsers = [
-      { name: 'Administrador Minerva', email: 'admin@minerva.com.br', password: '123456', role: 'minerva', companyId: null },
       { name: 'Operador Metalúrgica', email: 'cliente@metalurgica.com.br', password: '123456', role: 'client', companyId: 'comp-1' }
     ];
     localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
     return defaultUsers;
   }
-  return JSON.parse(raw);
+  try {
+    const users = JSON.parse(raw);
+    return Array.isArray(users) ? users.filter(user => user && typeof user.email === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 // Mostrar seletor de empresa quando perfil for Cliente
 const regRoleEl = document.getElementById('reg-role');
 if (regRoleEl) {
-  regRoleEl.addEventListener('change', () => {
-    document.getElementById('reg-company-group').style.display =
-      regRoleEl.value === 'client' ? 'block' : 'none';
-  });
+  document.getElementById('reg-company-group').style.display = 'block';
 }
 
 // Alternar abas Login / Cadastro
@@ -41,7 +42,7 @@ document.getElementById('login-form').addEventListener('submit', e => {
   const errEl = document.getElementById('login-error');
 
   const users = getUsers();
-  const user = users.find(u => u.email.toLowerCase() === email && u.password === password);
+  const user = users.find(u => typeof u.email === 'string' && u.email.toLowerCase() === email && u.password === password);
 
   if (!user) {
     errEl.textContent = 'E-mail ou senha inválidos.';
@@ -50,10 +51,10 @@ document.getElementById('login-form').addEventListener('submit', e => {
   }
 
   localStorage.setItem(SESSION_KEY, JSON.stringify({
-    name: user.name,
+    name: typeof user.name === 'string' ? user.name : 'Usuário',
     email: user.email,
-    role: user.role || 'minerva',
-    companyId: user.companyId || null
+    role: user.role === 'client' ? 'client' : 'minerva',
+    companyId: user.role === 'client' ? user.companyId || null : null
   }));
   window.location.href = 'dashboard.html';
 });
@@ -90,8 +91,14 @@ document.getElementById('register-form').addEventListener('submit', e => {
     return;
   }
 
-  const role = document.getElementById('reg-role').value;
-  const companyId = role === 'client' ? document.getElementById('reg-company').value : null;
+  // Public registration must never grant platform-wide Minerva privileges.
+  const role = 'client';
+  const companyId = document.getElementById('reg-company').value;
+  if (!companyId) {
+    errEl.textContent = 'Selecione a empresa vinculada.';
+    errEl.style.display = 'block';
+    return;
+  }
 
   users.push({ name, email, password, role, companyId });
   localStorage.setItem(USERS_KEY, JSON.stringify(users));

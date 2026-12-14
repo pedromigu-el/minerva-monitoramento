@@ -3,9 +3,28 @@ const sessionRaw = localStorage.getItem('minerva_session');
 if (!sessionRaw) {
   window.location.href = 'index.html';
 }
-const session = JSON.parse(sessionRaw);
+let session;
+try {
+  session = JSON.parse(sessionRaw);
+} catch {
+  localStorage.removeItem('minerva_session');
+  window.location.href = 'index.html';
+  throw new Error('Sessão de demonstração inválida.');
+}
+if (!session || !['minerva', 'client'].includes(session.role)) {
+  localStorage.removeItem('minerva_session');
+  window.location.href = 'index.html';
+  throw new Error('Perfil de demonstração inválido.');
+}
+// Este painel é estático: a sessão no navegador serve somente para demonstração.
+// Ela não oferece autenticação nem isolamento multiempresa para produção.
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
 document.getElementById('user-greeting').textContent = `Olá, ${session.name}`;
-const isClient = session.role === 'client';
+const isClient = session.role !== 'minerva';
 const roleBadge = document.getElementById('role-badge');
 if (isClient) {
   roleBadge.textContent = 'Cliente';
@@ -22,8 +41,8 @@ document.getElementById('logout-btn').addEventListener('click', () => {
 
 let companies = loadCompanies();
 function getVisibleCompanies() {
-  if (isClient && session.companyId) {
-    return companies.filter(c => c.id === session.companyId);
+  if (isClient) {
+    return session.companyId ? companies.filter(c => c.id === session.companyId) : [];
   }
   return companies;
 }
@@ -40,6 +59,12 @@ setInterval(updateLiveClock, 1000); updateLiveClock();
 
 function loadTickets() {
   return JSON.parse(localStorage.getItem(TICKETS_KEY) || '[]');
+}
+function getVisibleTickets() {
+  const tickets = loadTickets();
+  if (!isClient) return tickets;
+  const visibleIds = new Set(getVisibleCompanies().map(company => company.id));
+  return tickets.filter(ticket => visibleIds.has(ticket.companyId));
 }
 function saveTickets(tickets) {
   localStorage.setItem(TICKETS_KEY, JSON.stringify(tickets));
@@ -92,7 +117,7 @@ function updateStats() {
     });
   });
 
-  document.getElementById('stat-companies').textContent = companies.length;
+  document.getElementById('stat-companies').textContent = getVisibleCompanies().length;
   document.getElementById('stat-machines').textContent = machineCount;
   document.getElementById('stat-sensors').textContent = sensorCount;
   document.getElementById('stat-critical').textContent = criticalCount;
@@ -115,7 +140,7 @@ function renderMapMarkers() {
   // Marcador da Minerva Matriz
   L.marker([MINERVA_HQ.lat, MINERVA_HQ.lng], { icon: L.divIcon({ className: 'map-pin hq-pin', html: 'M', iconSize: [32, 32], iconAnchor: [16, 16] }) })
     .addTo(markersLayer)
-    .bindPopup(`<strong>${MINERVA_HQ.name}</strong><br/>${MINERVA_HQ.address}`);
+    .bindPopup(`<strong>${escapeHTML(MINERVA_HQ.name)}</strong><br/>${escapeHTML(MINERVA_HQ.address)}`);
 
   // Marcadores das empresas clientes
   getVisibleCompanies().forEach(comp => {
@@ -123,10 +148,10 @@ function renderMapMarkers() {
     const status = worst.includes('critical') ? 'critical' : worst.includes('warning') ? 'warning' : 'normal';
     const marker = L.marker([comp.lat, comp.lng], { icon: L.divIcon({ className: `map-pin ${status}-pin`, html: '●', iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(markersLayer);
     marker.bindPopup(`
-      <strong>${comp.name}</strong><br/>
-      ${comp.city}<br/>
+      <strong>${escapeHTML(comp.name)}</strong><br/>
+      ${escapeHTML(comp.city)}<br/>
       Máquinas: ${comp.machines.length}<br/>
-      <button onclick="openCompanyMonitor('${comp.id}')" style="margin-top:6px;padding:4px 8px;cursor:pointer;">
+      <button onclick="openCompanyMonitor(decodeURIComponent('${encodeURIComponent(comp.id)}'))" style="margin-top:6px;padding:4px 8px;cursor:pointer;">
         Ver Máquinas
       </button>
     `);
@@ -135,9 +160,9 @@ function renderMapMarkers() {
   // Cards de empresas abaixo do mapa
   const container = document.getElementById('company-cards');
   container.innerHTML = getVisibleCompanies().map(c => `
-    <div class="company-card" onclick="openCompanyMonitor('${c.id}')">
-      <h4 style="color: var(--blue-dark); margin-bottom: 4px;">${c.name}</h4>
-      <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">📍 ${c.city}</div>
+    <div class="company-card" onclick="openCompanyMonitor(decodeURIComponent('${encodeURIComponent(c.id)}'))">
+      <h4 style="color: var(--blue-dark); margin-bottom: 4px;">${escapeHTML(c.name)}</h4>
+      <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">📍 ${escapeHTML(c.city)}</div>
       <div style="font-size: 0.85rem;">
         <strong>${c.machines.length}</strong> máquina(s) monitorada(s)
       </div>
@@ -155,7 +180,7 @@ window.openCompanyMonitor = function(companyId) {
 
 // Drill-down de Monitoramento
 function renderMonitor() {
-  const company = companies.find(c => c.id === selectedCompanyId) || companies[0];
+  const company = getVisibleCompanies().find(c => c.id === selectedCompanyId) || getVisibleCompanies()[0];
   if (!company) {
     document.getElementById('monitor-content').innerHTML = '<p>Nenhuma empresa cadastrada.</p>';
     return;
@@ -164,7 +189,7 @@ function renderMonitor() {
   const bc = document.getElementById('monitor-breadcrumb');
   const content = document.getElementById('monitor-content');
   const quick = document.getElementById('quick-company');
-  if (quick) { quick.innerHTML = getVisibleCompanies().map(c => `<option value="${c.id}">${c.name}</option>`).join(''); quick.value = selectedCompanyId; quick.onchange = () => { selectedCompanyId = quick.value; selectedMachineId = null; selectedSensorId = null; renderMonitor(); }; }
+  if (quick) { quick.innerHTML = getVisibleCompanies().map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join(''); quick.value = selectedCompanyId; quick.onchange = () => { selectedCompanyId = quick.value; selectedMachineId = null; selectedSensorId = null; renderMonitor(); }; }
 
   // Nível 3: Detalhe direto do Sensor
   if (selectedMachineId && selectedSensorId) {
@@ -173,36 +198,36 @@ function renderMonitor() {
     if (sensor) {
       const st = getSensorStatus(sensor);
       bc.innerHTML = `
-        <button onclick="selectedMachineId=null;selectedSensorId=null;renderMonitor()">${company.name}</button> /
-        <button onclick="selectedSensorId=null;renderMonitor()">${machine.name}</button> /
-        <span>${sensor.name}</span>
+        <button onclick="selectedMachineId=null;selectedSensorId=null;renderMonitor()">${escapeHTML(company.name)}</button> /
+        <button onclick="selectedSensorId=null;renderMonitor()">${escapeHTML(machine.name)}</button> /
+        <span>${escapeHTML(sensor.name)}</span>
       `;
       content.innerHTML = `
         <div class="card-title">
-          <span>${sensor.name} (${sensor.type})</span>
+          <span>${escapeHTML(sensor.name)} (${escapeHTML(sensor.type)})</span>
           <span class="status-badge badge-${st}">${statusLabel(st)}</span>
         </div>
         <p style="color: var(--text-muted); margin-bottom: 16px;">
-          Empresa: <strong>${company.name}</strong> &bull; Setor: <strong>${machine.sector}</strong>
+          Empresa: <strong>${escapeHTML(company.name)}</strong> &bull; Setor: <strong>${escapeHTML(machine.sector)}</strong>
         </p>
         <div class="stats-grid">
           <div class="stat-card">
             <div class="label">Leitura Atual (Tempo Real)</div>
-            <div class="value">${sensor.value} ${sensor.unit}</div>
+            <div class="value">${escapeHTML(sensor.value)} ${escapeHTML(sensor.unit)}</div>
           </div>
           <div class="stat-card">
             <div class="label">Faixa Normal</div>
-            <div class="value" style="font-size: 1.3rem;">${sensor.min} – ${sensor.max} ${sensor.unit}</div>
+            <div class="value" style="font-size: 1.3rem;">${escapeHTML(sensor.min)} – ${escapeHTML(sensor.max)} ${escapeHTML(sensor.unit)}</div>
           </div>
           <div class="stat-card">
             <div class="label">Limite Crítico</div>
-            <div class="value" style="font-size: 1.3rem; color: var(--red);">${sensor.crit} ${sensor.unit}</div>
+            <div class="value" style="font-size: 1.3rem; color: var(--red);">${escapeHTML(sensor.crit)} ${escapeHTML(sensor.unit)}</div>
           </div>
         </div>
         ${st === 'critical' ? '<div class="critical-alert">⚠️ ALERTA CRÍTICO: Algo está errado nesta máquina! Verificar imediatamente.</div>' : ''}
         <div style="margin-top: 14px;">
-          <button class="btn btn-secondary btn-sm" onclick="toggleSensorFailure('${company.id}','${machine.id}','${sensor.id}')">${st === 'critical' ? 'Normalizar Leitura' : 'Simular Falha'}</button>
-          <button class="btn btn-danger btn-sm" onclick="openTicket('${company.id}','${machine.id}','${sensor.id}')">
+          <button class="btn btn-secondary btn-sm" onclick="toggleSensorFailure(decodeURIComponent('${encodeURIComponent(company.id)}'),decodeURIComponent('${encodeURIComponent(machine.id)}'),decodeURIComponent('${encodeURIComponent(sensor.id)}'))">${st === 'critical' ? 'Normalizar Leitura' : 'Simular Falha'}</button>
+          <button class="btn btn-danger btn-sm" onclick="openTicket(decodeURIComponent('${encodeURIComponent(company.id)}'),decodeURIComponent('${encodeURIComponent(machine.id)}'),decodeURIComponent('${encodeURIComponent(sensor.id)}'))">
             📋 Abrir Ordem de Serviço (OS)
           </button>
         </div>
@@ -221,24 +246,24 @@ function renderMonitor() {
     const machine = company.machines.find(m => m.id === selectedMachineId);
     if (machine) {
       bc.innerHTML = `
-        <button onclick="selectedMachineId=null;renderMonitor()">${company.name}</button> /
-        <span>${machine.name}</span>
+        <button onclick="selectedMachineId=null;renderMonitor()">${escapeHTML(company.name)}</button> /
+        <span>${escapeHTML(machine.name)}</span>
       `;
       content.innerHTML = `
         <div class="card-title">
-          <span>${machine.name} — Setor: ${machine.sector}</span>
+          <span>${escapeHTML(machine.name)} — Setor: ${escapeHTML(machine.sector)}</span>
         </div>
         <div class="sensor-grid">
           ${machine.sensors.map(s => {
             const st = getSensorStatus(s);
             return `
-              <div class="sensor-card status-${st}" onclick="selectedSensorId='${s.id}';renderMonitor()">
+              <div class="sensor-card status-${st}" onclick="selectedSensorId=decodeURIComponent('${encodeURIComponent(s.id)}');renderMonitor()">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                  <strong>${s.name}</strong>
+                  <strong>${escapeHTML(s.name)}</strong>
                   <span class="status-badge badge-${st}">${statusLabel(st)}</span>
                 </div>
-                <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Tipo: ${s.type}</div>
-                <div style="font-size:1.5rem;font-weight:700;color:var(--blue-dark);">${s.value} ${s.unit}</div>
+                <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Tipo: ${escapeHTML(s.type)}</div>
+                <div style="font-size:1.5rem;font-weight:700;color:var(--blue-dark);">${escapeHTML(s.value)} ${escapeHTML(s.unit)}</div>
                 ${st === 'critical' ? '<div class="critical-alert">⚠️ Alerta vermelho: falha detectada!</div>' : ''}
               </div>
             `;
@@ -250,20 +275,20 @@ function renderMonitor() {
   }
 
   // Nível 1: Máquinas da Empresa
-  bc.innerHTML = `<span>${company.name} (${company.city})</span>`;
+  bc.innerHTML = `<span>${escapeHTML(company.name)} (${escapeHTML(company.city)})</span>`;
   content.innerHTML = `
-    <div class="card-title">Máquinas Monitoradas em ${company.name}</div>
+    <div class="card-title">Máquinas Monitoradas em ${escapeHTML(company.name)}</div>
     ${company.machines.length === 0 ? '<p>Nenhuma máquina cadastrada para esta empresa.</p>' : `
       <div class="company-list-grid">
         ${company.machines.map(m => {
           const hasCrit = m.sensors.some(s => getSensorStatus(s) === 'critical');
           return `
-            <div class="company-card" onclick="selectedMachineId='${m.id}';renderMonitor()">
+            <div class="company-card" onclick="selectedMachineId=decodeURIComponent('${encodeURIComponent(m.id)}');renderMonitor()">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <h4 style="color:var(--blue-dark);">${m.name}</h4>
+                <h4 style="color:var(--blue-dark);">${escapeHTML(m.name)}</h4>
                 ${hasCrit ? '<span class="status-badge badge-critical">⚠️ Crítico</span>' : '<span class="status-badge badge-normal">Operando</span>'}
               </div>
-              <div style="font-size:0.85rem;color:var(--text-muted);margin:6px 0;">Setor: ${m.sector}</div>
+              <div style="font-size:0.85rem;color:var(--text-muted);margin:6px 0;">Setor: ${escapeHTML(m.sector)}</div>
               <div style="font-size:0.85rem;"><strong>${m.sensors.length}</strong> sensores ativos</div>
             </div>
           `;
@@ -312,7 +337,7 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 
 function renderLogisticsOptions() {
   const select = document.getElementById('log-company');
-  select.innerHTML = companies.map(c => `<option value="${c.id}">${c.name} (${c.city})</option>`).join('');
+  select.innerHTML = getVisibleCompanies().map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} (${escapeHTML(c.city)})</option>`).join('');
   calculateLogistics();
 }
 
@@ -320,7 +345,7 @@ function calculateLogistics() {
   const compId = document.getElementById('log-company').value;
   const fuel = document.getElementById('log-fuel').value;
   const price = parseFloat(document.getElementById('log-price').value) || 0;
-  const comp = companies.find(c => c.id === compId);
+  const comp = getVisibleCompanies().find(c => c.id === compId);
   if (!comp) return;
 
   const straightKm = haversineKm(MINERVA_HQ.lat, MINERVA_HQ.lng, comp.lat, comp.lng);
@@ -336,7 +361,7 @@ function calculateLogistics() {
 
   document.getElementById('logistics-result').innerHTML = `
     <div class="stat-card">
-      <div class="label">Distância Estimada (Carro)</div>
+      <div class="label">Distância rodoviária aproximada (estimativa)</div>
       <div class="value">${roadKm.toFixed(1)} km</div>
     </div>
     <div class="stat-card">
@@ -365,12 +390,12 @@ function renderCrudTable() {
   const tbody = document.getElementById('crud-table-body');
   tbody.innerHTML = companies.map(c => `
     <tr>
-      <td><strong>${c.name}</strong></td>
-      <td>${c.city}</td>
+      <td><strong>${escapeHTML(c.name)}</strong></td>
+      <td>${escapeHTML(c.city)}</td>
       <td>${c.machines.length}</td>
       <td style="display:flex;gap:6px;">
-        <button class="btn btn-secondary btn-sm" onclick="editCompany('${c.id}')">Editar</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">Excluir</button>
+        <button class="btn btn-secondary btn-sm" onclick="editCompany(decodeURIComponent('${encodeURIComponent(c.id)}'))">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCompany(decodeURIComponent('${encodeURIComponent(c.id)}'))">Excluir</button>
       </td>
     </tr>
   `).join('');
@@ -514,6 +539,7 @@ function showToast(msg) {
 
 // Ordens de Serviço (Chamados)
 window.openTicket = function(compId, maqId, sensId) {
+  if (!getVisibleCompanies().some(company => company.id === compId)) return;
   const comp = companies.find(c => c.id === compId);
   const maq = comp?.machines.find(m => m.id === maqId);
   const sens = maq?.sensors.find(s => s.id === sensId);
@@ -525,7 +551,8 @@ window.openTicket = function(compId, maqId, sensId) {
 
   const tickets = loadTickets();
   tickets.unshift({
-    id: 'OS-' + String(Date.now()).slice(-4),
+    id: `OS-${window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`}`,
+    companyId: comp.id,
     company: comp.name,
     machine: maq.name,
     sensor: `${sens.name} (${sens.value} ${sens.unit})`,
@@ -540,13 +567,15 @@ window.openTicket = function(compId, maqId, sensId) {
 window.moveTicket = function(id, nextStatus) {
   const tickets = loadTickets();
   const t = tickets.find(x => x.id === id);
+  if (isClient && !getVisibleCompanies().some(company => company.id === t?.companyId)) return;
   if (t) t.status = nextStatus;
   saveTickets(tickets);
   renderTickets();
 };
 
 window.clearResolvedTickets = function() {
-  saveTickets(loadTickets().filter(t => t.status !== 'Resolvida'));
+  const visibleIds = new Set(getVisibleCompanies().map(company => company.id));
+  saveTickets(loadTickets().filter(t => t.status !== 'Resolvida' || (isClient && !visibleIds.has(t.companyId))));
   renderTickets();
 };
 
@@ -554,7 +583,7 @@ function renderTickets() {
   const tbody = document.getElementById('tickets-table-body');
   const board = document.getElementById('kanban-board');
   if (!tbody) return;
-  const tickets = loadTickets();
+  const tickets = getVisibleTickets();
 
   if (board) {
     const cols = ['Aberta', 'Em Deslocamento', 'Resolvida'];
@@ -565,11 +594,11 @@ function renderTickets() {
           <h4><span>${col}</span><span>${items.length}</span></h4>
           ${items.length === 0 ? '<div style="color:var(--text-muted);font-size:0.82rem;">Nenhum chamado</div>' : items.map(t => `
             <div class="kanban-item">
-              <strong>${t.id} — ${t.company}</strong>
-              <div style="color:var(--text-muted);margin:4px 0;">${t.machine} &bull; ${t.sensor}</div>
-              <div style="font-size:0.78rem;color:var(--blue-primary);margin-bottom:8px;">🚗 ${t.route}</div>
-              ${col === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Em Deslocamento')">Despachar Equipe</button>` : ''}
-              ${col === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${t.id}','Resolvida')">Concluir OS</button>` : ''}
+              <strong>${escapeHTML(t.id)} — ${escapeHTML(t.company)}</strong>
+              <div style="color:var(--text-muted);margin:4px 0;">${escapeHTML(t.machine)} &bull; ${escapeHTML(t.sensor)}</div>
+              <div style="font-size:0.78rem;color:var(--blue-primary);margin-bottom:8px;">🚗 ${escapeHTML(t.route)}</div>
+              ${col === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket(decodeURIComponent('${encodeURIComponent(t.id)}'),'Em Deslocamento')">Despachar Equipe</button>` : ''}
+              ${col === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket(decodeURIComponent('${encodeURIComponent(t.id)}'),'Resolvida')">Concluir OS</button>` : ''}
             </div>
           `).join('')}
         </div>
@@ -581,12 +610,12 @@ function renderTickets() {
     ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Nenhuma Ordem de Serviço aberta.</td></tr>'
     : tickets.map(t => `
       <tr>
-        <td><strong>${t.id}</strong></td>
-        <td>${t.company}<br/><small style="color:var(--text-muted);">${t.machine}</small></td>
-        <td>${t.sensor}</td>
-        <td>${t.route}</td>
-        <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : t.status === 'Em Deslocamento' ? 'badge-warning' : 'badge-normal'}">${t.status}</span></td>
-        <td>${t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Resolvida')">Resolver</button>` : '—'}</td>
+        <td><strong>${escapeHTML(t.id)}</strong></td>
+        <td>${escapeHTML(t.company)}<br/><small style="color:var(--text-muted);">${escapeHTML(t.machine)}</small></td>
+        <td>${escapeHTML(t.sensor)}</td>
+        <td>${escapeHTML(t.route)}</td>
+        <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : t.status === 'Em Deslocamento' ? 'badge-warning' : 'badge-normal'}">${escapeHTML(t.status)}</span></td>
+        <td>${t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket(decodeURIComponent('${encodeURIComponent(t.id)}'),'Resolvida')">Resolver</button>` : '—'}</td>
       </tr>
     `).join('');
 }
