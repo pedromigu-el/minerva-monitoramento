@@ -762,6 +762,34 @@ th {
   }
 }
 
+/* IAS premium pass: hierarchy, motion and responsive polish */
+:root { --ease-premium: cubic-bezier(.22,1,.36,1); --ring: 0 0 0 3px rgba(37,99,235,.14); }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--ring); }
+.topbar { padding: 10px clamp(16px,3vw,32px); box-shadow: 0 1px 0 rgba(255,255,255,.08), 0 8px 22px rgba(15,23,42,.10); }
+.user-info { gap: 10px; }
+.nav-tabs { padding: 0 clamp(12px,3vw,32px); gap: 2px; }
+.nav-tab { padding: 15px 16px 13px; transition: color .2s var(--ease-premium), background-color .2s var(--ease-premium), border-color .2s var(--ease-premium), transform .2s var(--ease-premium); }
+.nav-tab:active { transform: translateY(1px); }
+.container { padding: clamp(18px,3vw,32px); }
+.stats-grid { gap: 14px; }
+.stat-card { padding: 22px; transition: transform .25s var(--ease-premium), box-shadow .25s var(--ease-premium); }
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -8px rgba(15,23,42,.16); }
+.card { padding: clamp(18px,2vw,26px); }
+.card-title { margin-bottom: 18px; }
+.map-legend { display:inline-flex; align-items:center; flex-wrap:wrap; gap:10px 14px; color:var(--text-muted); font-size:.78rem; }
+.map-legend span { white-space:nowrap; }
+.company-card { min-height:168px; display:flex; flex-direction:column; align-items:flex-start; transition:transform .22s var(--ease-premium),box-shadow .22s var(--ease-premium),border-color .22s; }
+.company-card .btn { margin-top:auto; }
+.sensor-card { border-left-width:4px; transition:transform .22s var(--ease-premium),box-shadow .22s var(--ease-premium),border-color .22s; }
+.sensor-card:hover, .kanban-item:hover { transform:translateY(-2px); box-shadow:0 10px 24px -10px rgba(15,23,42,.24); }
+tbody tr { transition:background-color .15s var(--ease-premium); }
+td .btn { white-space:nowrap; }
+.kanban-col { padding:16px; background:#f8fafc; }
+.kanban-item { transition:transform .22s var(--ease-premium),box-shadow .22s var(--ease-premium); }
+@media (max-width:768px) { .nav-tab { padding-left:12px; padding-right:12px; } .map-legend { justify-content:flex-start; } }
+@media (max-width:480px) { .topbar { align-items:stretch; } .brand { gap:8px; } .brand-logo { width:32px; height:32px; } .user-info { justify-content:flex-start; gap:8px; } .live-indicator { order:-1; } .card-title { font-size:1.02rem; } }
+
 /* Minerva IAS: login editorial e acabamento de interface */
 .auth-body { justify-content:flex-end; padding:0; background:#fff; }
 .auth-showcase { position:fixed; inset:0 50% 0 0; display:flex; flex-direction:column; justify-content:space-between; padding:clamp(32px,6vw,88px); color:#fff; background-color:#0b1f33; background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px); background-size:32px 32px; }
