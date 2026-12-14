@@ -95,7 +95,7 @@ document.addEventListener('click', e => {
 
 let companies = loadCompanies();
 function getVisibleCompanies() {
-  if (isClient && session.companyId) {
+  if (isClient) {
     return companies.filter(c => c.id === session.companyId);
   }
   return companies;
@@ -216,6 +216,7 @@ function updateLiveClock() {
 
 // Navegação por abas
 function switchTab(tabId) {
+  if (isClient && ['tab-crud', 'tab-logistics', 'tab-notion'].includes(tabId)) return;
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelector(`.nav-tab[data-tab="${tabId}"]`).classList.add('active');
