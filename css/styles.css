@@ -762,6 +762,33 @@ th {
   }
 }
 
+/* Minerva IAS: login editorial e acabamento de interface */
+.auth-body { justify-content:flex-end; padding:0; background:#fff; }
+.auth-showcase { position:fixed; inset:0 50% 0 0; display:flex; flex-direction:column; justify-content:space-between; padding:clamp(32px,6vw,88px); color:#fff; background-color:#0b1f33; background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px); background-size:32px 32px; }
+.showcase-brand { display:flex; align-items:center; gap:12px; font-weight:750; letter-spacing:.08em; }
+.showcase-brand small { display:block; margin-top:3px; color:#94a3b8; font-size:.62rem; letter-spacing:.14em; }
+.showcase-copy { max-width:560px; }
+.eyebrow { color:#93c5fd; font:600 .7rem 'JetBrains Mono',monospace; letter-spacing:.12em; }
+.showcase-copy h2 { margin:18px 0; font-size:clamp(2.4rem,4vw,4.4rem); line-height:1.08; letter-spacing:-.045em; }
+.showcase-copy>p { max-width:410px; color:#cbd5e1; font-size:1.05rem; }
+.showcase-metrics { display:flex; flex-wrap:wrap; gap:24px; margin-top:42px; }
+.showcase-metrics span { display:grid; gap:4px; padding-left:12px; border-left:2px solid #3b82f6; }
+.showcase-metrics b { font-size:.9rem; }.showcase-metrics small,.showcase-foot { color:#94a3b8; font-size:.72rem; }
+.auth-container { max-width:50%; min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:clamp(28px,6vw,84px); overflow:visible; box-shadow:none; border:0; border-radius:0; }
+.auth-header { color:var(--text-main); background:transparent; padding:0 0 26px; text-align:left; }
+.auth-tabs { padding:4px; border:1px solid var(--border); border-radius:11px; background:#f1f5f9; }
+.auth-tab { border-radius:8px; transition:background-color .2s,color .2s,box-shadow .2s; }.auth-tab.active { border:0; box-shadow:0 1px 3px #0f172a12; }
+.auth-form { padding:24px 0 0; }
+.auth-form input,.auth-form select { min-height:44px; }
+.auth-form input:focus,.auth-form select:focus { box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+.topbar { position:sticky; top:0; z-index:100; backdrop-filter:blur(12px); }
+.stat-card .value,.sensor-reading,#live-clock,.mono-num { font-variant-numeric:tabular-nums; }
+#brazil-map { height:clamp(380px,52vh,480px); border-radius:14px; }
+.company-card { align-items:flex-start; transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s cubic-bezier(.22,1,.36,1),border-color .22s; }
+.company-card:hover,.sensor-card:hover,.kanban-item:hover { transform:translateY(-2px); }
+@media (max-width:900px) { .auth-body { justify-content:center; padding:20px; background:var(--bg-main); } .auth-showcase { display:none; } .auth-container { max-width:520px; min-height:0; padding:clamp(24px,6vw,44px); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); } }
+@media (max-width:480px) { .auth-body { padding:12px; } .auth-container { max-width:100%; padding:22px; } .auth-form { padding-top:18px; } }
+
 /* Ícones SVG e indicador ao vivo */
 .icon {
   width: 16px;
