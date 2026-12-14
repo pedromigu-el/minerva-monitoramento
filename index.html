@@ -34,17 +34,7 @@
         <input type="password" id="login-password" placeholder="••••••••" required />
       </div>
       <button type="submit" class="btn btn-primary">Acessar Sistema</button>
-      <div class="demo-hint">
-        <div class="demo-hint-title">Acesso rápido de demonstração</div>
-        <div class="demo-actions">
-          <button type="button" class="demo-fill-btn" onclick="document.getElementById('login-email').value='admin@minerva.com.br';document.getElementById('login-password').value='123456';document.getElementById('login-error').style.display='none';">
-            Preencher Admin Minerva
-          </button>
-          <button type="button" class="demo-fill-btn" onclick="document.getElementById('login-email').value='cliente@metalurgica.com.br';document.getElementById('login-password').value='123456';document.getElementById('login-error').style.display='none';">
-            Preencher Cliente Demo
-          </button>
-        </div>
-      </div>
+      <p class="demo-hint">Demonstração local: os dados ficam neste navegador. O cadastro cria somente perfil de cliente.</p>
     </form>
 
     <!-- Tela de Cadastro -->
@@ -58,14 +48,7 @@
         <label for="reg-email">E-mail</label>
         <input type="email" id="reg-email" placeholder="maria@empresa.com.br" required />
       </div>
-      <div class="form-group">
-        <label for="reg-role">Perfil de Acesso</label>
-        <select id="reg-role">
-          <option value="minerva">Funcionário Minerva (Acesso Total)</option>
-          <option value="client">Funcionário de Empresa Cliente</option>
-        </select>
-      </div>
-      <div class="form-group" id="reg-company-group" style="display: none;">
+      <div class="form-group" id="reg-company-group">
         <label for="reg-company">Empresa Vinculada</label>
         <select id="reg-company">
           <option value="comp-1">Metalúrgica Paulista S.A.</option>

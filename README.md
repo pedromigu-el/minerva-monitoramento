@@ -44,10 +44,9 @@ Plataforma web para acompanhamento em tempo real de sensores industriais simulad
 
 ---
 
-## Acesso Rápido (Dados Fictícios)
+## Limites da demonstração
 
-- **Minerva (Admin):** `admin@minerva.com.br` / `123456`
-- **Cliente (Demo):** `cliente@metalurgica.com.br` / `123456`
+Este projeto é uma demonstração estática. Contas, sessão e dados ficam no `localStorage` do navegador; isso não oferece autenticação ou autorização segura para produção. O cadastro público cria apenas usuários de cliente. Não use dados reais nem confie no perfil do navegador como controle de acesso.
 
 ---
 
