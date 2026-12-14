@@ -25,6 +25,17 @@ Plataforma web para acompanhamento em tempo real de sensores industriais simulad
 
 ---
 
+## Capturas de Tela
+
+| Tela | Visualização |
+| :--- | :--- |
+| **Login** | ![Login](Prints/Login.png) |
+| **Mapa do Brasil** | ![Mapa do Brasil](Prints/Mapas.png) |
+| **Sensor Crítico** | ![Sensor Crítico](Prints/Sensor%20Critico.png) |
+| **Veículo da Frota** | ![Carro](Prints/Carro.png) |
+
+---
+
 ## Veículo Padrão da Frota (Cálculo Logístico)
 
 **Fiat Strada Endurance Cabine Plus 1.3 MT 2027**
