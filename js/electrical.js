@@ -12,7 +12,7 @@
   const key = window.MinervaCore?.STORAGE_KEYS?.ELECTRICAL_JOBS || 'minerva_electrical_jobs_v1';
   const priceData = window.MinervaElectricalPrices || window.ELECTRON_PRICE_DATA || { categories: [] };
   const electricalData = window.MinervaElectricalData || window.ELECTRON_DATA || {};
-  const meridianData = window.MinervaMeridian || { checklists: [], procedures: [], clientExplanations: [] };
+  const knowledgeData = window.MinervaKnowledge || { checklists: [], procedures: [], clientExplanations: [] };
   const assetsStore = window.MinervaElectricalAssets;
 
   const catalog = (priceData.categories || []).flatMap(c =>
@@ -395,9 +395,9 @@
     addDetailsList('Estratégias de Engajamento', electricalData.engagementStrategies, x => x.items || []);
   }
 
-  // Base Técnica Meridian
-  function renderMeridian(filterText = '') {
-    const container = el('el-meridian');
+  // Base Técnica Minerva (Conhecimento Técnico Minerva)
+  function renderKnowledge(filterText = '') {
+    const container = el('el-knowledge');
     if (!container) return;
     container.replaceChildren();
     const q = filterText.trim().toLowerCase();
@@ -412,7 +412,7 @@
       container.append(block);
     };
 
-    addGroup('Checklists Técnicos', meridianData.checklists, {
+    addGroup('Checklists Técnicos', knowledgeData.checklists, {
       match: x => matches(`${x.title} ${x.category} ${(x.items || []).join(' ')}`),
       build: x => {
         const d = node('details', null, 'el-details');
@@ -422,7 +422,7 @@
       }
     });
 
-    addGroup('Procedimentos Operacionais', meridianData.procedures, {
+    addGroup('Procedimentos Operacionais', knowledgeData.procedures, {
       match: x => matches(`${x.title} ${x.category} ${(x.steps || []).join(' ')}`),
       build: x => {
         const d = node('details', null, 'el-details');
@@ -432,7 +432,7 @@
       }
     });
 
-    addGroup('Explicações para Clientes', meridianData.clientExplanations, {
+    addGroup('Explicações para Clientes', knowledgeData.clientExplanations, {
       match: x => matches(`${x.title} ${x.category} ${x.summary} ${x.text}`),
       build: x => {
         const d = node('details', null, 'el-details');
@@ -448,8 +448,8 @@
     }
   }
 
-  if (el('el-meridian-search')) {
-    el('el-meridian-search').addEventListener('input', e => renderMeridian(e.target.value));
+  if (el('el-knowledge-search')) {
+    el('el-knowledge-search').addEventListener('input', e => renderKnowledge(e.target.value));
   }
 
   // Identidade e Serviços
@@ -473,5 +473,5 @@
 
   renderRecords();
   renderAssets();
-  renderMeridian();
+  renderKnowledge();
 })();

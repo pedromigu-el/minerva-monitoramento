@@ -1,11 +1,11 @@
-/* Base Técnica Meridian integrada ao módulo Elétrica Residencial e Predial.
+/* Base Técnica Minerva integrada ao módulo Elétrica Minerva (Residencial e Predial).
  * Fornece checklists, procedimentos operacionais e explicações educativas para clientes.
  */
 (() => {
   'use strict';
 
-  const meridianKnowledge = {
-    source: 'Meridian — Base de Conhecimento Técnico (Elétrica Residencial e Predial)',
+  const minervaKnowledge = {
+    source: 'Conhecimento Técnico Minerva — Elétrica Residencial e Predial',
     checklists: [
       {
         id: 'chk-qdc',
@@ -94,5 +94,5 @@
     ]
   };
 
-  window.MinervaMeridian = Object.freeze(meridianKnowledge);
+  window.MinervaKnowledge = Object.freeze(minervaKnowledge);
 })();
