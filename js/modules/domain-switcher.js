@@ -70,9 +70,18 @@
     return;
   }
 
-  buttons.forEach(btn => {
+  buttons.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       setDomain(btn.dataset.domain);
+    });
+    btn.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      const nextIdx = event.key === 'ArrowRight'
+        ? (idx + 1) % buttons.length
+        : (idx - 1 + buttons.length) % buttons.length;
+      buttons[nextIdx].focus();
+      setDomain(buttons[nextIdx].dataset.domain);
     });
   });
 

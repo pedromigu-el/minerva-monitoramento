@@ -54,8 +54,17 @@
       panel.hidden = panel.dataset.elPanel !== target;
     });
   }
-  subtabButtons.forEach(btn => {
+  subtabButtons.forEach((btn, idx) => {
     btn.addEventListener('click', () => activateSubtab(btn.dataset.elSubtab));
+    btn.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      const nextIdx = event.key === 'ArrowRight'
+        ? (idx + 1) % subtabButtons.length
+        : (idx - 1 + subtabButtons.length) % subtabButtons.length;
+      subtabButtons[nextIdx].focus();
+      activateSubtab(subtabButtons[nextIdx].dataset.elSubtab);
+    });
   });
   if (subtabButtons.length) activateSubtab(subtabButtons[0].dataset.elSubtab);
 
@@ -238,6 +247,7 @@
         event.target.reset();
         updateReference();
         renderRecords();
+        if (typeof showToast === 'function') showToast('Orçamento salvo localmente (valor de referência confirmado).', 'normal');
       } catch {
         if (el('el-note')) el('el-note').textContent = 'Não foi possível salvar no armazenamento local.';
       }
@@ -328,6 +338,7 @@
       });
       event.target.reset();
       renderAssets();
+      if (typeof showToast === 'function') showToast('Imóvel e quadro elétrico salvos localmente.', 'normal');
     });
   }
 
