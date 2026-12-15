@@ -1393,3 +1393,88 @@ td .btn { white-space:nowrap; }
     flex: 1;
   }
 }
+
+/* Seletor de domínio operacional (Industrial vs. Elétrica Residencial e Predial) */
+.domain-bar {
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
+}
+
+.domain-switcher-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.domain-switcher-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.domain-switcher-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.domain-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.domain-btn:hover:not(.active) {
+  color: var(--blue-dark);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.domain-btn.active {
+  background: #ffffff;
+  color: var(--blue-dark);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.domain-btn[data-domain="electrical"].active {
+  color: #474a51;
+  box-shadow: inset 0 -2px 0 #eed202, 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.nav-tab.domain-hidden {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .domain-bar {
+    padding: 10px 14px;
+  }
+  .domain-switcher-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .domain-btn {
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+}
