@@ -39,7 +39,24 @@
     </div>
   </header>
 
+  <div class="domain-bar" id="domain-switcher" role="region" aria-label="Seletor de domínio operacional">
+    <div class="domain-switcher-inner">
+      <span class="domain-switcher-label">Domínio operacional</span>
+      <div class="domain-switcher-group" role="group" aria-label="Alternar entre Industrial e Elétrica Residencial e Predial">
+        <button type="button" class="domain-btn active" id="domain-btn-industrial" data-domain="industrial" aria-pressed="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+          <span>Industrial</span>
+        </button>
+        <button type="button" class="domain-btn" id="domain-btn-electrical" data-domain="electrical" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Elétrica Residencial e Predial</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <nav class="nav-tabs">
+    <button class="nav-tab" data-tab="tab-electrical" id="nav-electrical"><span>Elétrica residencial e predial</span></button>
     <button class="nav-tab active" data-tab="tab-map">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
       <span>Mapa &amp; Clientes</span>
@@ -67,6 +84,153 @@
   </nav>
 
   <main class="container">
+    <section id="tab-electrical" class="tab-panel">
+      <div class="card el-hero-card">
+        <div class="el-hero-top">
+          <div>
+            <span class="el-eyebrow">ELÉTRICA MINERVA · MODO DEMONSTRAÇÃO LOCAL</span>
+            <h1>Elétrica residencial e predial</h1>
+            <p>Clientes, imóveis, quadros (disjuntores, IDR, DPS), automação residencial, orçamentos de referência, OS, marketing e Base Técnica Minerva.</p>
+          </div>
+          <span class="status-badge badge-warning">Valores de referência · sem sincronização em nuvem</span>
+        </div>
+        <div class="el-subtabs" role="tablist" aria-label="Áreas do módulo Elétrica">
+          <button type="button" class="el-subtab active" role="tab" aria-selected="true" data-el-subtab="atendimento">Atendimento &amp; OS</button>
+          <button type="button" class="el-subtab" role="tab" aria-selected="false" data-el-subtab="imoveis">Imóveis &amp; Quadros</button>
+          <button type="button" class="el-subtab" role="tab" aria-selected="false" data-el-subtab="triagem">Triagem Comercial</button>
+          <button type="button" class="el-subtab" role="tab" aria-selected="false" data-el-subtab="marketing">Marketing</button>
+          <button type="button" class="el-subtab" role="tab" aria-selected="false" data-el-subtab="conhecimento">Base Técnica Minerva</button>
+          <button type="button" class="el-subtab" role="tab" aria-selected="false" data-el-subtab="identidade">Identidade &amp; Serviços</button>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 1: ATENDIMENTO, ORÇAMENTOS E OS ELÉTRICAS -->
+      <div data-el-panel="atendimento">
+        <div id="el-kpi-grid" class="el-kpi-grid"></div>
+        <div class="card">
+          <h2>Novo atendimento e orçamento</h2>
+          <p class="el-helper-text">Separe claramente a <strong>mão de obra</strong> (baseada nos valores de referência) dos <strong>materiais estimados</strong>. Os preços do catálogo são referências e não representam orçamento definitivo.</p>
+          <form id="electrical-form">
+            <div class="grid-2">
+              <div class="form-group"><label for="el-client">Cliente</label><input id="el-client" placeholder="Ex: Condomínio Parque Sul" required></div>
+              <div class="form-group"><label for="el-property">Imóvel / endereço</label><input id="el-property" placeholder="Ex: Apto 82 — Av. Goiás, 1420" required></div>
+            </div>
+            <div class="form-group"><label for="el-service">Serviço de referência (catálogo 2026 — mão de obra)</label><select id="el-service" required></select></div>
+            <p id="el-note" class="el-ref-note" role="status"></p>
+            <div class="grid-3">
+              <div class="form-group"><label for="el-quantity">Quantidade</label><input id="el-quantity" type="number" min="1" step="1" value="1" required></div>
+              <div class="form-group"><label for="el-value">Mão de obra unitária confirmada (R$)</label><input id="el-value" type="number" min="0" step="0.01" placeholder="Confirmar valor" required></div>
+              <div class="form-group"><label for="el-materials-value">Materiais estimados (R$ — opcional)</label><input id="el-materials-value" type="number" min="0" step="0.01" value="0"></div>
+            </div>
+            <div class="form-group"><label for="el-materials-desc">Lista resumida de materiais (opcional)</label><input id="el-materials-desc" placeholder="Ex: Disjuntor 32A, IDR 40A, DPS 20kA, cabos 6mm²"></div>
+            <button class="btn btn-primary" type="submit">Salvar orçamento</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>Orçamentos e ordens de serviço elétricas</span>
+            <div class="el-filters">
+              <input type="search" id="el-search-records" class="compact-search" placeholder="Buscar cliente, imóvel ou serviço..." aria-label="Buscar atendimentos elétricos">
+              <select id="el-status-filter" aria-label="Filtrar por status">
+                <option value="all">Todos os status</option>
+                <option value="Orçamento">Orçamento</option>
+                <option value="OS aberta">OS aberta</option>
+                <option value="Em execução">Em execução</option>
+                <option value="Concluída">Concluída</option>
+              </select>
+            </div>
+          </div>
+          <div id="el-records" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 2: CLIENTES, IMÓVEIS, AMBIENTES, QUADROS, CIRCUITOS E AUTOMAÇÃO -->
+      <div data-el-panel="imoveis" hidden>
+        <div class="card">
+          <h2>Cadastrar imóvel, quadro (QDC) e automação</h2>
+          <p class="el-helper-text">Registre a estrutura elétrica do imóvel (ambientes, disjuntor geral, IDR, DPS, circuitos e automação residencial) localmente no navegador.</p>
+          <form id="el-asset-form">
+            <div class="grid-3">
+              <div class="form-group"><label for="el-asset-client">Cliente</label><input id="el-asset-client" placeholder="Ex: Família Silva" required></div>
+              <div class="form-group"><label for="el-asset-property">Imóvel / unidade</label><input id="el-asset-property" placeholder="Ex: Casa térrea" required></div>
+              <div class="form-group"><label for="el-asset-type">Tipo</label>
+                <select id="el-asset-type">
+                  <option value="Residencial">Residencial</option>
+                  <option value="Predial">Predial</option>
+                  <option value="Comercial">Comercial</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label for="el-asset-address">Endereço</label><input id="el-asset-address" placeholder="Rua, número e cidade"></div>
+              <div class="form-group"><label for="el-asset-envs">Ambientes (separados por vírgula)</label><input id="el-asset-envs" placeholder="Sala, Cozinha, Suíte, Área externa"></div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label for="el-asset-panel">Quadro elétrico (QDC)</label><input id="el-asset-panel" placeholder="Ex: QDC Principal 12 circuitos"></div>
+              <div class="form-group"><label for="el-asset-breaker">Disjuntor geral</label><input id="el-asset-breaker" placeholder="Ex: 63A Bipolar"></div>
+            </div>
+            <div class="el-checkbox-row">
+              <label><input type="checkbox" id="el-asset-idr"> Possui IDR (proteção contra choques)</label>
+              <label><input type="checkbox" id="el-asset-dps"> Possui DPS (proteção contra surtos)</label>
+              <label><input type="checkbox" id="el-asset-auto-enabled"> Possui automação residencial</label>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label for="el-asset-circuits">Circuitos principais (separados por vírgula)</label><input id="el-asset-circuits" placeholder="Iluminação, TUG Cozinha, Chuveiro 220V"></div>
+              <div class="form-group"><label for="el-asset-automation">Automação / dispositivos (Alexa, Google Home, relés)</label><input id="el-asset-automation" placeholder="Interruptor smart sala, mini relé varanda"></div>
+            </div>
+            <button class="btn btn-primary" type="submit">Salvar imóvel e quadro</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Imóveis e quadros cadastrados</h2>
+          <div id="el-assets-list" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 3: TRIAGEM COMERCIAL -->
+      <div data-el-panel="triagem" hidden>
+        <div class="card">
+          <h2>Triagem comercial</h2>
+          <p class="el-helper-text">Simulação local para apoiar o atendimento inicial (sem envio externo ou integração de WhatsApp). Orçamentos exigem confirmação técnica humana.</p>
+          <form id="el-chat-form" class="el-triage-form">
+            <div class="form-group">
+              <label for="el-chat">Mensagem do cliente</label>
+              <input id="el-chat" placeholder="Ex: Preciso instalar IDR no quadro e automatizar a sala com Alexa" required>
+            </div>
+            <button class="btn btn-secondary" type="submit">Classificar</button>
+          </form>
+          <p id="el-reply" class="el-ref-note" role="status"></p>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 4: MARKETING E CONTEÚDO -->
+      <div data-el-panel="marketing" hidden>
+        <div class="card">
+          <h2>Marketing e conteúdo (Linha Técnica)</h2>
+          <div id="el-marketing"></div>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 5: BASE TÉCNICA MINERVA -->
+      <div data-el-panel="conhecimento" hidden>
+        <div class="card">
+          <div class="card-title">
+            <span>Base Técnica Minerva — Elétrica Minerva</span>
+            <input type="search" id="el-knowledge-search" class="compact-search" placeholder="Buscar checklist, procedimento ou explicação..." aria-label="Buscar no Conhecimento Técnico Minerva">
+          </div>
+          <p class="el-helper-text">Conhecimento Técnico Minerva: checklists técnicos, procedimentos operacionais e explicações claras para orientar clientes sem alarmismo.</p>
+          <div id="el-knowledge"></div>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 6: IDENTIDADE E SERVIÇOS -->
+      <div data-el-panel="identidade" hidden>
+        <div class="card">
+          <h2>Identidade e serviços da Linha Técnica</h2>
+          <div id="el-identity"></div>
+        </div>
+      </div>
+    </section>
     <!-- ABA 1: MAPA DO BRASIL & CLIENTES -->
     <section id="tab-map" class="tab-panel active">
       <div class="stats-grid">
@@ -348,7 +512,15 @@
   <div id="toast-container" class="toast-container"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/modules/core.js"></script>
   <script src="js/data.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/workspace.js"></script>
+  <script src="js/modules/electrical-data.js"></script>
+  <script src="js/modules/electrical-prices.js"></script>
+  <script src="js/modules/minerva-knowledge.js"></script>
+  <script src="js/modules/electrical-assets.js"></script>
+  <script src="js/electrical.js"></script>
+  <script src="js/modules/domain-switcher.js"></script>
 </body>
 </html>

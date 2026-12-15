@@ -1,3 +1,8 @@
+// Sanitização segura de HTML dinâmico (compartilhada com MinervaCore)
+const escHtml = value => (window.MinervaCore && typeof window.MinervaCore.escapeHtml === 'function')
+  ? window.MinervaCore.escapeHtml(value)
+  : String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
 // Verificar sessão
 const sessionRaw = localStorage.getItem('minerva_session');
 if (!sessionRaw) {
@@ -95,7 +100,7 @@ document.addEventListener('click', e => {
 
 let companies = loadCompanies();
 function getVisibleCompanies() {
-  if (isClient && session.companyId) {
+  if (isClient) {
     return companies.filter(c => c.id === session.companyId);
   }
   return companies;
@@ -216,6 +221,7 @@ function updateLiveClock() {
 
 // Navegação por abas
 function switchTab(tabId) {
+  if (isClient && ['tab-crud', 'tab-logistics', 'tab-notion', 'tab-electrical'].includes(tabId)) return;
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelector(`.nav-tab[data-tab="${tabId}"]`).classList.add('active');
@@ -978,17 +984,22 @@ document.getElementById('log-price').addEventListener('input', calculateLogistic
 // CRUD de Empresas com validação clara
 function renderCrudTable() {
   const tbody = document.getElementById('crud-table-body');
-  tbody.innerHTML = companies.map(c => `
+  tbody.innerHTML = companies.map(c => {
+    const safeName = escHtml(c.name);
+    const safeCity = escHtml(c.city);
+    const safeId = escHtml(c.id);
+    return `
     <tr>
-      <td><strong>${c.name}</strong></td>
-      <td>${c.city}</td>
+      <td><strong>${safeName}</strong></td>
+      <td>${safeCity}</td>
       <td>${c.machines.length}</td>
       <td style="display:flex;gap:6px;">
-        <button class="btn btn-secondary btn-sm" aria-label="Editar ${c.name}" onclick="editCompany('${c.id}')">Editar</button>
-        <button class="btn btn-danger btn-sm" aria-label="Excluir ${c.name}" onclick="deleteCompany('${c.id}')">Excluir</button>
+        <button class="btn btn-secondary btn-sm" aria-label="Editar ${safeName}" onclick="editCompany('${safeId}')">Editar</button>
+        <button class="btn btn-danger btn-sm" aria-label="Excluir ${safeName}" onclick="deleteCompany('${safeId}')">Excluir</button>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 document.getElementById('crud-form').addEventListener('submit', e => {
@@ -1356,14 +1367,14 @@ function renderTickets() {
       const items = tickets.filter(t => t.status === key);
       return `
         <div class="kanban-col ${cls}">
-          <h4><span>${key}</span><span class="kanban-count">${items.length}</span></h4>
+          <h4><span>${escHtml(key)}</span><span class="kanban-count">${items.length}</span></h4>
           ${items.length === 0 ? '<div style="color:var(--text-muted);font-size:0.82rem;">Nenhum chamado</div>' : items.map(t => `
             <div class="kanban-item">
-              <strong><span class="mono-num">${t.id}</span> — ${t.company}</strong>
-              <div style="color:var(--text-muted);margin:4px 0;">${t.machine} &bull; ${t.sensor}</div>
-              <div class="kanban-route" style="font-size:0.76rem;color:var(--blue-primary);margin-bottom:8px;">${t.route}</div>
-              ${!isClient && key === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Em Deslocamento')">Despachar Equipe</button>` : ''}
-              ${!isClient && key === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${t.id}','Resolvida')">Concluir OS</button>` : ''}
+              <strong><span class="mono-num">${escHtml(t.id)}</span> — ${escHtml(t.company)}</strong>
+              <div style="color:var(--text-muted);margin:4px 0;">${escHtml(t.machine)} &bull; ${escHtml(t.sensor)}</div>
+              <div class="kanban-route" style="font-size:0.76rem;color:var(--blue-primary);margin-bottom:8px;">${escHtml(t.route)}</div>
+              ${!isClient && key === 'Aberta' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${escHtml(t.id)}','Em Deslocamento')">Despachar Equipe</button>` : ''}
+              ${!isClient && key === 'Em Deslocamento' ? `<button class="btn btn-primary btn-sm" style="width:auto;" onclick="moveTicket('${escHtml(t.id)}','Resolvida')">Concluir OS</button>` : ''}
             </div>
           `).join('')}
         </div>
@@ -1375,12 +1386,12 @@ function renderTickets() {
     ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Nenhuma Ordem de Serviço aberta.</td></tr>'
     : tickets.map(t => `
       <tr>
-        <td class="mono-num"><strong>${t.id}</strong></td>
-        <td>${t.company}<br/><small style="color:var(--text-muted);">${t.machine}</small></td>
-        <td>${t.sensor}</td>
-        <td class="mono-num">${t.route}</td>
-        <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : t.status === 'Em Deslocamento' ? 'badge-warning' : 'badge-normal'}">${t.status}</span></td>
-        <td>${!isClient && t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${t.id}','Resolvida')">Resolver</button>` : '—'}</td>
+        <td class="mono-num"><strong>${escHtml(t.id)}</strong></td>
+        <td>${escHtml(t.company)}<br/><small style="color:var(--text-muted);">${escHtml(t.machine)}</small></td>
+        <td>${escHtml(t.sensor)}</td>
+        <td class="mono-num">${escHtml(t.route)}</td>
+        <td><span class="status-badge ${t.status === 'Aberta' ? 'badge-critical' : t.status === 'Em Deslocamento' ? 'badge-warning' : 'badge-normal'}">${escHtml(t.status)}</span></td>
+        <td>${!isClient && t.status !== 'Resolvida' ? `<button class="btn btn-secondary btn-sm" onclick="moveTicket('${escHtml(t.id)}','Resolvida')">Resolver</button>` : '—'}</td>
       </tr>
     `).join('');
 }
